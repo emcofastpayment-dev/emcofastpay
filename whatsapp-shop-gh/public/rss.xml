@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+  <rss version="2.0">
+    <channel>
+      <title>Emco Blog</title>
+      <link>https://emco.shop/blog</link>
+      <description>Real lessons about selling online in Ghana.</description>
+      
+    <item>
+      <title>How to price your first product (without guessing)</title>
+      <link>https://emco.shop/blog/how-to-price-your-first-product</link>
+      <guid>https://emco.shop/blog/how-to-price-your-first-product</guid>
+      <description>Most new sellers price by copying what they saw someone else charge. That&apos;s a losing strategy. Here&apos;s a five-minute exercise that gets you to a real number.</description>
+      <pubDate>Tue, 18 Mar 2025 00:00:00 GMT</pubDate>
+    </item>
+    <item>
+      <title>Why your MoMo is not a payment system</title>
+      <link>https://emco.shop/blog/why-your-momo-is-not-a-payment-system</link>
+      <guid>https://emco.shop/blog/why-your-momo-is-not-a-payment-system</guid>
+      <description>The &apos;I sent the money, check your SMS&apos; workflow has cost Ghanaian sellers more than any single other thing. Here&apos;s what &apos;settled&apos; actually means, and how to build a checkout that doesn&apos;t need a screenshot.</description>
+      <pubDate>Wed, 12 Mar 2025 00:00:00 GMT</pubDate>
+    </item>
+    <item>
+      <title>Product photos that sell (taken on the phone you already have)</title>
+      <link>https://emco.shop/blog/product-photos-that-sell-on-a-phone</link>
+      <guid>https://emco.shop/blog/product-photos-that-sell-on-a-phone</guid>
+      <description>You don&apos;t need a camera, a lightbox, or a studio. You need north-facing window light, a plain surface, and 12 minutes. Here&apos;s the exact setup we teach every new seller.</description>
+      <pubDate>Wed, 05 Mar 2025 00:00:00 GMT</pubDate>
+    </item>
+    <item>
+      <title>From 30 orders a week to 140: how Ama&apos;s Kitchen did it</title>
+      <link>https://emco.shop/blog/from-30-orders-a-week-to-140</link>
+      <guid>https://emco.shop/blog/from-30-orders-a-week-to-140</guid>
+      <description>No ads. No influencer deal. No new products. Just a storefront, a WhatsApp broadcast list, and a decision to stop answering the same three questions fifty times a day.</description>
+      <pubDate>Wed, 26 Feb 2025 00:00:00 GMT</pubDate>
+    </item>
+    <item>
+      <title>Inventory management for one-person shops</title>
+      <link>https://emco.shop/blog/inventory-for-one-person-shops</link>
+      <guid>https://emco.shop/blog/inventory-for-one-person-shops</guid>
+      <description>You don&apos;t need a spreadsheet with 40 tabs. You need three lists and a weekly habit. Here&apos;s the exact system we recommend for solo sellers doing under 500 orders a month.</description>
+      <pubDate>Wed, 19 Feb 2025 00:00:00 GMT</pubDate>
+    </item>
+    <item>
+      <title>How to write product descriptions that don&apos;t sound like everyone else&apos;s</title>
+      <link>https://emco.shop/blog/how-to-write-product-descriptions</link>
+      <guid>https://emco.shop/blog/how-to-write-product-descriptions</guid>
+      <description>&apos;High quality, affordable, perfect for any occasion.&apos; Three clichés that mean nothing. Here&apos;s the structure that turns a description into a reason to buy.</description>
+      <pubDate>Wed, 12 Feb 2025 00:00:00 GMT</pubDate>
+    </item>
+    </channel>
+  </rss>

@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+
+    <!-- Favicon (keep the SVG) -->
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+
+    <!-- Primary meta -->
+    <title>Emco — Sell online in Ghana. Get paid to your MoMo.</title>
+    <meta
+      name="description"
+      content="Emco turns your WhatsApp, Instagram, or TikTok business into a real store with real MoMo payments. Open your store free, keep up to 99% of every sale."
+    />
+    <meta name="application-name" content="Emco" />
+    <meta name="author" content="Emco" />
+    <meta name="theme-color" content="#059669" />
+
+    <!-- Open Graph (WhatsApp, Facebook, LinkedIn link previews) -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Emco" />
+    <meta property="og:title" content="Emco — Sell online in Ghana. Get paid to your MoMo." />
+    <meta
+      property="og:description"
+      content="Turn your social media business into a real store with real payments. Free to start — pay only when you sell."
+    />
+    <meta property="og:url" content="https://emcofastpay.online" />
+    <meta property="og:image" content="https://emcofastpay.online/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:locale" content="en_GH" />
+
+    <!-- Twitter / X card -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Emco — Sell online in Ghana. Get paid to your MoMo." />
+    <meta
+      name="twitter:description"
+      content="Turn your social media business into a real store with real payments. Free to start."
+    />
+    <meta name="twitter:image" content="https://emcofastpay.online/og-image.png" />
+
+    <!-- Canonical URL — prevents duplicate-content penalties -->
+    <link rel="canonical" href="https://emcofastpay.online" />
+
+    <!-- Preconnect to font origins for faster first paint -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+
+    <!-- Fonts -->
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Sora:wght@500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+
+    <!-- Paystack inline SDK — loaded early so checkout works on first visit -->
+    <script src="https://js.paystack.co/v1/inline.js"></script>
+  </head>
+  <body>
+    <div id="root"></div>
+
+    <!-- Fallback for users with JS disabled -->
+    <noscript>
+      <div style="font-family: system-ui, sans-serif; padding: 2rem; text-align: center">
+        <h1>Emco</h1>
+        <p>Emco needs JavaScript to run. Please enable it in your browser and reload this page.</p>
+      </div>
+    </noscript>
+
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>
