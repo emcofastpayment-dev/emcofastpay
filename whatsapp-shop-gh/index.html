@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
 
-    <!-- Favicon (keep the SVG) -->
+    <!-- Favicon -->
     <link rel="icon" type="image/png" href="/logo1.png" />
     <link rel="apple-touch-icon" href="/logo1.png" />
 
@@ -12,7 +12,7 @@
     <title>Emco — Sell online in Ghana. Get paid to your MoMo.</title>
     <meta
       name="description"
-      content="Emco turns your WhatsApp, Instagram, or TikTok business into a real store with real MoMo payments. Open your store free, keep up to 99% of every sale."
+      content="Emco turns your WhatsApp, Instagram, or TikTok business into a real store with real MoMo payments. Open your store free, keep up to 99% of every sale. Paid plans from ₵1/day."
     />
     <meta name="application-name" content="Emco" />
     <meta name="author" content="Emco" />
@@ -24,7 +24,7 @@
     <meta property="og:title" content="Emco — Sell online in Ghana. Get paid to your MoMo." />
     <meta
       property="og:description"
-      content="Turn your social media business into a real store with real payments. Free to start — pay only when you sell."
+      content="Turn your social media business into a real store with real payments. Free to start — pay only when you sell. Plans from ₵1/day."
     />
     <meta property="og:url" content="https://emcofastpay.online" />
     <meta property="og:image" content="https://emcofastpay.online/og-image.png" />
@@ -37,7 +37,7 @@
     <meta name="twitter:title" content="Emco — Sell online in Ghana. Get paid to your MoMo." />
     <meta
       name="twitter:description"
-      content="Turn your social media business into a real store with real payments. Free to start."
+      content="Turn your social media business into a real store with real payments. Free to start. Plans from ₵1/day."
     />
     <meta name="twitter:image" content="https://emcofastpay.online/og-image.png" />
 
@@ -56,6 +56,70 @@
 
     <!-- Paystack inline SDK — loaded early so checkout works on first visit -->
     <script src="https://js.paystack.co/v1/inline.js"></script>
+
+    <!-- Structured data: pricing plans (helps Google show pricing in search results) -->
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "Product",
+      "name": "Emco Store",
+      "description": "Sell online in Ghana with MoMo payments. Start free and pay only when you sell.",
+      "brand": {
+        "@type": "Brand",
+        "name": "Emco"
+      },
+      "url": "https://emcofastpay.online",
+      "offers": [
+        {
+          "@type": "Offer",
+          "name": "Free",
+          "price": "0",
+          "priceCurrency": "GHS",
+          "description": "1 store, up to 20 products, 5% commission per sale."
+        },
+        {
+          "@type": "Offer",
+          "name": "Daily",
+          "price": "1",
+          "priceCurrency": "GHS",
+          "description": "1 day, 1 store, up to 20 products, 4% commission per sale."
+        },
+        {
+          "@type": "Offer",
+          "name": "Weekly",
+          "price": "7",
+          "priceCurrency": "GHS",
+          "description": "7 days, 3 stores, up to 50 products, 3% commission per sale."
+        },
+        {
+          "@type": "Offer",
+          "name": "Monthly",
+          "price": "30",
+          "priceCurrency": "GHS",
+          "description": "30 days, 10 stores, unlimited products, 2% commission per sale."
+        },
+        {
+          "@type": "Offer",
+          "name": "Yearly",
+          "price": "300",
+          "priceCurrency": "GHS",
+          "description": "365 days, 10 stores, unlimited products, 1% commission per sale."
+        }
+      ]
+    }
+    </script>
+
+    <!-- Structured data: organization -->
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "Organization",
+      "name": "Emco",
+      "url": "https://emcofastpay.online",
+      "logo": "https://emcofastpay.online/logo1.png",
+      "description": "Emco turns your WhatsApp, Instagram, or TikTok business into a real store with real MoMo payments."
+    }
+    </script>
   </head>
   <body>
     <div id="root"></div>

@@ -726,35 +726,43 @@ function buildPrintHTML(
 }
 
 /* ================================================================
-   Print helper (iframe + srcdoc)
+   Print helper — mobile-safe.
+   Key fixes:
+   1. Create a FRESH iframe every time (never reuse — Safari caches
+      print context after a cancelled dialog and renders blank on retry).
+   2. No setTimeout before print() — mobile browsers reject print()
+      calls that aren't synchronous with the iframe load event.
+   3. Use visibility:hidden (not display:none) — display:none iframes
+      are treated as non-rendered content and refused for printing.
    ================================================================ */
 function runIsolatedPrint(html, onError) {
   const id = `emco-print-frame-${Date.now()}-${Math.random().toString(36).slice(2)}`;
   const iframe = document.createElement("iframe");
   iframe.id = id;
+  // Do NOT use display:none — mobile browsers refuse to print invisible content.
   iframe.setAttribute(
     "style",
-    "position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden;pointer-events:none;"
+    "position:fixed;left:-9999px;top:-9999px;width:0;height:0;border:0;visibility:hidden;pointer-events:none;"
   );
   iframe.setAttribute("aria-hidden", "true");
   iframe.setAttribute("title", "QR print job");
   iframe.setAttribute("tabindex", "-1");
-  iframe.srcdoc = html;
 
   let cleanedUp = false;
   const cleanup = () => {
     if (cleanedUp) return;
     cleanedUp = true;
     try {
-      iframe.removeEventListener?.("load", onLoad);
-    } catch {}
-    try {
       const stale = document.getElementById(id);
       if (stale && stale.parentNode) stale.parentNode.removeChild(stale);
     } catch {}
   };
 
-  const triggerPrint = () => {
+  // Wait for iframe content to load, then trigger print IMMEDIATELY.
+  // No setTimeout before print() — mobile Safari/Chrome require print()
+  // to be synchronous with the load event, otherwise the user-gesture
+  // context is lost and the call is silently rejected.
+  iframe.onload = () => {
     try {
       const win = iframe.contentWindow;
       if (!win) throw new Error("No contentWindow");
@@ -763,44 +771,14 @@ function runIsolatedPrint(html, onError) {
     } catch (e) {
       if (onError) onError(e);
     } finally {
-      setTimeout(cleanup, 500);
+      // Give the print dialog a moment to appear before cleanup.
+      // On iOS the dialog can take longer to render; 1500ms is safer
+      // than the previous 500ms.
+      setTimeout(cleanup, 1500);
     }
   };
 
-  const onLoad = () => {
-    const win = iframe.contentWindow;
-    const doc = iframe.contentDocument;
-    if (!win || !doc) {
-      cleanup();
-      return;
-    }
-    let settled = false;
-    const done = () => {
-      if (settled) return;
-      settled = true;
-      triggerPrint();
-    };
-    const pending = () => {
-      try {
-        return Array.from(doc.images || []).filter(
-          (im) => !im.complete || im.naturalWidth === 0
-        );
-      } catch {
-        return [];
-      }
-    };
-    let elapsed = 0;
-    const tick = () => {
-      if (pending().length === 0 || elapsed >= 2500) return done();
-      elapsed += 80;
-      setTimeout(tick, 80);
-    };
-    setTimeout(done, 2600);
-    tick();
-  };
-
-  iframe.addEventListener("load", onLoad, { once: true });
-
+  // Clean up any stale print iframes from previous attempts.
   try {
     document
       .querySelectorAll('iframe[id^="emco-print-frame-"]')
@@ -811,11 +789,72 @@ function runIsolatedPrint(html, onError) {
       });
   } catch {}
 
+  // Set srcdoc AFTER attaching onload so the load event isn't missed.
+  iframe.srcdoc = html;
   document.body.appendChild(iframe);
 
+  // Safety timeout: if the iframe never fires load (e.g. blocked),
+  // clean up so we don't leak DOM nodes.
   setTimeout(() => {
-    if (!cleanedUp && iframe.srcdoc && !iframe.contentDocument?.body) cleanup();
-  }, 5000);
+    if (!cleanedUp) cleanup();
+  }, 10000);
+}
+
+/* ================================================================
+   QR download helper — works on all devices including iOS Safari.
+   Safari ignores the download attribute for cross-origin/data URLs,
+   and opening a new tab is blocked by popup blockers on mobile.
+   The reliable path: fetch → Blob → object URL → programmatic click,
+   with a native share-sheet fallback on iOS where available.
+   ================================================================ */
+async function downloadQrImage(url, filename) {
+  // Try the native share sheet first on devices that support file sharing
+  // (iOS Safari, Android Chrome). This gives users "Save Image" which is
+  // the most reliable way to save on iPhone.
+  try {
+    const res = await fetch(url, { mode: "cors" });
+    if (!res.ok) throw new Error("fetch failed");
+    const blob = await res.blob();
+    if (!blob || blob.size === 0) throw new Error("empty blob");
+
+    // Prefer the share sheet when available (iOS, some Android).
+    if (typeof navigator !== "undefined" && navigator.canShare) {
+      const file = new File([blob], filename, { type: blob.type || "image/png" });
+      if (navigator.canShare({ files: [file] })) {
+        await navigator.share({
+          files: [file],
+          title: "QR code",
+          text: "Scan to pay",
+        });
+        return "shared";
+      }
+    }
+
+    // Fallback: Blob URL + programmatic anchor click.
+    // This works on desktop Chrome/Firefox/Edge and most Android browsers.
+    const objectUrl = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = objectUrl;
+    a.download = filename;
+    a.rel = "noopener";
+    a.style.display = "none";
+    document.body.appendChild(a);
+    a.click();
+    // Revoke after a delay so the download has time to start.
+    setTimeout(() => {
+      try {
+        document.body.removeChild(a);
+      } catch {}
+      URL.revokeObjectURL(objectUrl);
+    }, 2000);
+    return "downloaded";
+  } catch (err) {
+    // Last resort: open in a new tab (some desktop browsers still allow it).
+    // If the popup is blocked, the caller will show the toast error.
+    const win = window.open(url, "_blank", "noopener,noreferrer");
+    if (win) return "opened";
+    throw err;
+  }
 }
 
 /* ================================================================
@@ -835,6 +874,7 @@ export default function StoreQRSheets() {
   const [selectedIds, setSelectedIds] = useState(() => new Set());
   const [includeExtraPhotos, setIncludeExtraPhotos] = useState(true);
   const [printing, setPrinting] = useState(false);
+  const [downloading, setDownloading] = useState(false);
   const mountedRef = useRef(true);
   const assetsCacheRef = useRef(new Map());
 
@@ -1154,23 +1194,37 @@ export default function StoreQRSheets() {
     printSheets(printableProducts);
   }
 
-  function downloadSingleQR() {
+  async function downloadSingleQR() {
     if (!activeProduct) return;
-    const checkoutUrl = buildProductCheckoutUrl({
-      storeSlug: store.slug,
-      productId: activeProduct.id,
-      source: "print",
-    });
-    const url = qrImageUrl(checkoutUrl, 900);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `qr_${store.slug}_${activeProduct.id}.png`;
-    a.rel = "noopener";
-    a.target = "_blank";
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    setToast({ msg: "QR image opened in a new tab.", type: "success" });
+    if (downloading) return;
+    setDownloading(true);
+    try {
+      const checkoutUrl = buildProductCheckoutUrl({
+        storeSlug: store.slug,
+        productId: activeProduct.id,
+        source: "print",
+      });
+      const url = qrImageUrl(checkoutUrl, 900);
+      const filename = `qr_${store.slug}_${activeProduct.id}.png`;
+      const result = await downloadQrImage(url, filename);
+      if (result === "shared") {
+        setToast({ msg: "QR image ready — choose Save Image.", type: "success" });
+      } else if (result === "downloaded") {
+        setToast({ msg: "QR image downloaded.", type: "success" });
+      } else {
+        setToast({ msg: "QR image opened in a new tab.", type: "success" });
+      }
+    } catch (err) {
+      console.warn("QR download failed:", err);
+      setToast({
+        msg: "Could not download QR. Long-press the QR image to save it.",
+        type: "error",
+      });
+    } finally {
+      setTimeout(() => {
+        if (mountedRef.current) setDownloading(false);
+      }, 500);
+    }
   }
 
   async function copyCheckoutLink() {
@@ -1221,9 +1275,15 @@ export default function StoreQRSheets() {
               <button
                 type="button"
                 onClick={downloadSingleQR}
-                className="hidden sm:inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-line-strong text-sm font-medium text-ink-700 hover:bg-surface-sunken"
+                disabled={downloading}
+                className="hidden sm:inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-line-strong text-sm font-medium text-ink-700 hover:bg-surface-sunken disabled:opacity-60"
               >
-                <Download className="w-4 h-4" /> Download QR
+                {downloading ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : (
+                  <Download className="w-4 h-4" />
+                )}
+                Download QR
               </button>
               <Button
                 onClick={printSelected}
@@ -1407,9 +1467,15 @@ export default function StoreQRSheets() {
                     <button
                       type="button"
                       onClick={downloadSingleQR}
-                      className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg border border-line-strong text-xs font-medium text-ink-700 hover:bg-surface-sunken"
+                      disabled={downloading}
+                      className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg border border-line-strong text-xs font-medium text-ink-700 hover:bg-surface-sunken disabled:opacity-60"
                     >
-                      <Download className="w-3.5 h-3.5" /> Download QR
+                      {downloading ? (
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      ) : (
+                        <Download className="w-3.5 h-3.5" />
+                      )}
+                      Download QR
                     </button>
                     <Button
                       size="sm"
@@ -1506,7 +1572,8 @@ export default function StoreQRSheets() {
               <button
                 type="button"
                 onClick={downloadSingleQR}
-                className="inline-flex items-center gap-1.5 text-[11px] text-ink-500 hover:text-brand-600"
+                disabled={downloading}
+                className="inline-flex items-center gap-1.5 text-[11px] text-ink-500 hover:text-brand-600 disabled:opacity-60"
                 title="If the print dialog doesn't open, download the QR and print from there."
               >
                 <ExternalLink className="w-3 h-3" />

@@ -61,6 +61,10 @@ export default function Header() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [learnOpen, setLearnOpen] = useState(false);
   const [companyOpen, setCompanyOpen] = useState(false);
+  // Mobile accordion state — separate from desktop dropdowns so opening
+  // "Learn" on mobile doesn't affect the desktop open state and vice versa.
+  const [mobileLearnOpen, setMobileLearnOpen] = useState(false);
+  const [mobileCompanyOpen, setMobileCompanyOpen] = useState(false);
   const menuRef = useRef(null);
   const learnRef = useRef(null);
   const companyRef = useRef(null);
@@ -135,6 +139,15 @@ export default function Header() {
     }
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
+  }, [mobileOpen]);
+
+  /* Reset the mobile accordions when the overlay closes so that
+     reopening the menu starts in a clean state. */
+  useEffect(() => {
+    if (!mobileOpen) {
+      setMobileLearnOpen(false);
+      setMobileCompanyOpen(false);
+    }
   }, [mobileOpen]);
 
   function doLogout() {
@@ -516,6 +529,101 @@ export default function Header() {
               ))}
             </div>
 
+            {/* ---------- Learn accordion (mobile) ---------- */}
+            <div className="mt-3 pt-3 border-t border-line-subtle">
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileLearnOpen((v) => !v);
+                  setMobileCompanyOpen(false);
+                }}
+                aria-expanded={mobileLearnOpen}
+                className={`flex items-center justify-between w-full py-2 px-2 rounded-md text-[12.5px] font-medium transition ${
+                  mobileLearnOpen
+                    ? "text-brand-700 bg-brand-50"
+                    : "text-ink-700 hover:bg-surface-sunken"
+                }`}
+              >
+                <span className="flex items-center gap-2">
+                  <BookOpen className="w-3.5 h-3.5 shrink-0" strokeWidth={2.2} />
+                  Learn
+                </span>
+                <ChevronDown
+                  className={`w-3.5 h-3.5 shrink-0 transition-transform ${
+                    mobileLearnOpen ? "rotate-180" : ""
+                  }`}
+                />
+              </button>
+
+              {mobileLearnOpen && (
+                <div className="mt-1 ml-2 pl-2 border-l border-line-subtle space-y-0.5">
+                  {LEARN_ITEMS.map(
+                    ({ to, label, description, icon: Icon }) => (
+                      <Link
+                        key={to}
+                        to={to}
+                        onClick={() => setMobileOpen(false)}
+                        className="flex items-start gap-2.5 py-2 px-2 rounded-md text-[12.5px] text-ink-700 hover:bg-surface-sunken transition"
+                      >
+                        <div className="w-6 h-6 rounded-md bg-brand-50 text-brand-600 grid place-items-center flex-shrink-0 mt-0.5">
+                          <Icon className="w-3 h-3" />
+                        </div>
+                        <div className="min-w-0">
+                          <p className="font-medium text-ink-900">{label}</p>
+                          <p className="text-[11px] text-ink-500 mt-0.5 leading-relaxed">
+                            {description}
+                          </p>
+                        </div>
+                      </Link>
+                    )
+                  )}
+                </div>
+              )}
+            </div>
+
+            {/* ---------- Company accordion (mobile) ---------- */}
+            <div className="mt-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileCompanyOpen((v) => !v);
+                  setMobileLearnOpen(false);
+                }}
+                aria-expanded={mobileCompanyOpen}
+                className={`flex items-center justify-between w-full py-2 px-2 rounded-md text-[12.5px] font-medium transition ${
+                  mobileCompanyOpen
+                    ? "text-brand-700 bg-brand-50"
+                    : "text-ink-700 hover:bg-surface-sunken"
+                }`}
+              >
+                <span className="flex items-center gap-2">
+                  <Info className="w-3.5 h-3.5 shrink-0" strokeWidth={2.2} />
+                  Company
+                </span>
+                <ChevronDown
+                  className={`w-3.5 h-3.5 shrink-0 transition-transform ${
+                    mobileCompanyOpen ? "rotate-180" : ""
+                  }`}
+                />
+              </button>
+
+              {mobileCompanyOpen && (
+                <div className="mt-1 ml-2 pl-2 border-l border-line-subtle space-y-0.5">
+                  {COMPANY_ITEMS.map(({ to, label, icon: Icon }) => (
+                    <Link
+                      key={to}
+                      to={to}
+                      onClick={() => setMobileOpen(false)}
+                      className="flex items-center gap-2 py-2 px-2 rounded-md text-[12.5px] text-ink-700 hover:bg-surface-sunken transition"
+                    >
+                      <Icon className="w-3.5 h-3.5 text-ink-500 flex-shrink-0" />
+                      {label}
+                    </Link>
+                  ))}
+                </div>
+              )}
+            </div>
+
             <div className="pt-4 mt-3 border-t border-line-subtle space-y-1">
               {loggedIn ? (
                 <>
@@ -543,6 +651,27 @@ export default function Header() {
                     <LayoutDashboard className="w-3.5 h-3.5 text-ink-500" />
                     Dashboard
                   </Link>
+
+                  {user.role === "seller" && (
+                    <>
+                      <Link
+                        to="/seller/stores"
+                        className="flex items-center gap-2 py-2 px-2 rounded-md text-[12.5px] font-medium text-ink-700 hover:bg-surface-sunken"
+                        onClick={() => setMobileOpen(false)}
+                      >
+                        <Store className="w-3.5 h-3.5 text-ink-500" />
+                        My stores
+                      </Link>
+                      <Link
+                        to="/seller/payouts"
+                        className="flex items-center gap-2 py-2 px-2 rounded-md text-[12.5px] font-medium text-ink-700 hover:bg-surface-sunken"
+                        onClick={() => setMobileOpen(false)}
+                      >
+                        <Settings className="w-3.5 h-3.5 text-ink-500" />
+                        Payouts
+                      </Link>
+                    </>
+                  )}
 
                   <button
                     onClick={doLogout}
