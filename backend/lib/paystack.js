@@ -18,6 +18,37 @@ const client = axios.create({
 });
 
 /* ================================================================
+   ACCOUNT VERIFICATION
+   ================================================================
+   Used by both seller and ambassador payout setup. Paystack
+   resolves the account number against the network and returns the
+   registered account name. A mismatch means a typo — we refuse the
+   setup rather than send money to the wrong wallet.
+   ================================================================ */
+export async function verifyAccountNumber({ accountNumber, bankCode }) {
+  if (!accountNumber || !bankCode) {
+    const err = new Error(
+      "verifyAccountNumber: accountNumber and bankCode are required"
+    );
+    err.status = 400;
+    throw err;
+  }
+  const { data } = await client.get(
+    `/bank/resolve?account_number=${encodeURIComponent(
+      accountNumber
+    )}&bank_code=${encodeURIComponent(bankCode)}`
+  );
+  if (!data?.status) {
+    const err = new Error(
+      data?.message || "Paystack account verification failed"
+    );
+    err.status = 400;
+    throw err;
+  }
+  return data.data || {};
+}
+
+/* ================================================================
    TRANSACTIONS
    ================================================================ */
 
@@ -157,7 +188,19 @@ export async function createSubaccount({
   return data.data;
 }
 
+/**
+ * Create a Paystack transfer recipient.
+ *
+ * Two use cases in Emco:
+ *   1. Sellers on the escrow path — recipient is a MoMo account.
+ *   2. Ambassadors — also a MoMo account (they're individuals, not
+ *      businesses, so we use recipients instead of subaccounts).
+ *
+ * `type` defaults to "mobile_money" because both paths use MoMo
+ * in Ghana. Pass "nuban" if you ever add a bank account.
+ */
 export async function createTransferRecipient({
+  type = "mobile_money",
   name,
   accountNumber,
   bankCode,
@@ -169,7 +212,7 @@ export async function createTransferRecipient({
     );
   }
   const { data } = await client.post("/transferrecipient", {
-    type: "mobile_money",
+    type,
     name,
     account_number: accountNumber,
     bank_code: bankCode,
@@ -230,14 +273,14 @@ export async function getSubaccountStatus(subaccountCode) {
 }
 
 /* ================================================================
-   TRANSFERS (escrow_transfer sellers only)
+   TRANSFERS (escrow_transfer sellers + ambassadors)
    ================================================================ */
 
 /**
  * Initiate a transfer from the platform's Paystack balance to a
- * seller's transfer recipient. Only used for `escrow_transfer` mode
- * sellers — split-mode sellers are paid automatically by Paystack
- * at settlement and never reach this function.
+ * transfer recipient. Used for `escrow_transfer` mode sellers AND
+ * for ambassadors (both are individuals who receive referral payouts
+ * via the same T+1 sweep).
  *
  * IMPORTANT: Paystack returns `status: "pending"` when it accepts
  * the transfer. The money has NOT moved yet at this point. The
@@ -289,7 +332,7 @@ export async function initiateSellerTransfer({
 }
 
 /**
- * NEW: Fetch the current status of a transfer from Paystack.
+ * Fetch the current status of a transfer from Paystack.
  *
  * Two lookup modes:
  *   - by transfer_code: fetchTransferStatus({ transferCode: "TRF_..." })

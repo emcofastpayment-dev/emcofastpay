@@ -147,7 +147,12 @@ const REFERRAL_SOURCES = [
 const inputBase =
   "w-full h-10 rounded-md border border-line-subtle bg-white px-3 text-[13px] text-ink-900 placeholder:text-ink-400 outline-none transition focus:border-ink-900 focus:ring-1 focus:ring-ink-900/10";
 
-const REFERRAL_CODE_PATTERN = /^SIKA[A-Z0-9]{4,12}$/;
+/*
+  Referral codes can be seller codes (SIKA…) or ambassador codes
+  (AMB…). Both use the same link — the backend resolves the code to
+  the matching user and uses their role to decide the share.
+*/
+const REFERRAL_CODE_PATTERN = /^(SIKA|AMB)[A-Z0-9]{4,12}$/;
 
 function looksLikeReferralCode(code) {
   return REFERRAL_CODE_PATTERN.test(String(code || "").trim().toUpperCase());
@@ -221,16 +226,6 @@ export default function RegisterSeller() {
     // goals
     challenges: [],
     firstGoals: [],
-    /*
-      referralSource = the "How did you hear about us?" marketing
-                       dropdown value. This is NOT a code and must
-                       never be treated as one by the backend.
-
-      referralCode   = the code this user is signing up WITH. It's
-                       the referrer's code, not the new user's own
-                       code (the new user's own code is generated
-                       server-side from their _id).
-    */
     referralSource: "",
     referralCode: urlRefCode,
     marketingOptIn: true,
@@ -284,7 +279,7 @@ export default function RegisterSeller() {
     if (form.firstGoals.length === 0)
       return "Please pick at least one first goal.";
     if (form.referralCode.trim() && !looksLikeReferralCode(form.referralCode)) {
-      return "That referral code doesn't look right. Codes start with SIKA and are 8–16 characters. Clear the field if you don't have one.";
+      return "That referral code doesn't look right. Codes start with SIKA or AMB. Clear the field if you don't have one.";
     }
     return "";
   }
@@ -317,16 +312,6 @@ export default function RegisterSeller() {
 
     setSubmitting(true);
     try {
-      /*
-        IMPORTANT:
-          - `referralCode` is the code the user is signing up WITH.
-            It maps to Referral.code + User.referralSource on the
-            backend. The backend generates the user's OWN code from
-            their _id — we never send that.
-          - `referralSource` is the marketing dropdown ("A friend
-            or family member", etc.). It is sent as-is for analytics
-            and MUST NOT be interpreted as a code.
-      */
       const incomingReferralCode = String(
         form.referralCode || urlRefCode || ""
       )
@@ -807,11 +792,6 @@ export default function RegisterSeller() {
                   </div>
                 </div>
 
-                {/*
-                  Marketing attribution dropdown. The value here is a
-                  description ("A friend or family member"), NOT a code.
-                  It is sent to the backend as `referralSource` only.
-                */}
                 <Field
                   label="How did you hear about us?"
                   htmlFor="referralSource"
@@ -831,13 +811,6 @@ export default function RegisterSeller() {
                   </select>
                 </Field>
 
-                {/*
-                  Referral code field. When a `?ref=` code is in the URL,
-                  the field is LOCKED so the referred seller can't
-                  accidentally overwrite the code they arrived with.
-                  They can still click "Use a different code" to clear
-                  it and type their own.
-                */}
                 <Field
                   label="Referral code"
                   htmlFor="referralCode"
@@ -857,7 +830,7 @@ export default function RegisterSeller() {
                       set("referralCode", e.target.value.toUpperCase())
                     }
                     readOnly={referralLocked}
-                    placeholder="SIKAXXXXXXXX"
+                    placeholder="SIKAXXXXXXXX or AMBXXXXXXXX"
                     className={`${inputBase} font-mono placeholder:font-sans ${
                       referralLocked
                         ? "bg-surface-sunken text-ink-600 cursor-not-allowed"
@@ -991,7 +964,7 @@ export default function RegisterSeller() {
               {[
                 "Your own store link",
                 "Secure Paystack payments",
-                "MoMo payouts within 24 hours",
+                "MoMo payouts on the next working day (T+1)",
                 "Sales insights and analytics",
                 "Marketing tools built-in",
                 "Real support from real people",

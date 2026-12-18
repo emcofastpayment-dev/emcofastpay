@@ -966,6 +966,24 @@ export const api = {
     return request("/ambassador/me/withdraw", { method: "POST", body });
   },
 
+  // Ambassador payout setup — same flow as the seller payout setup,
+  // but recipients are individuals (not subaccounts). The T+1 sweep
+  // pays ambassadors via `initiateTransfer` just like escrow sellers.
+  ambassadorSetupPayout: (payload) =>
+    request("/ambassador/me/payout-setup", {
+      method: "POST",
+      body: payload,
+    }),
+  ambassadorUpdatePayout: (payload) =>
+    request("/ambassador/me/payout-settings", {
+      method: "PUT",
+      body: payload,
+    }),
+  ambassadorPayoutBalance: () =>
+    request("/ambassador/me/payout/balance"),
+  ambassadorAnalytics: (days = 30) =>
+  request(`/ambassador/me/analytics?days=${days}`),
+
   // Admin ambassador management
   adminListAmbassadors: (params = {}) => {
     const q = qs(params);

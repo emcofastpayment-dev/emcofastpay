@@ -14,12 +14,13 @@ import {
   Clock3,
   X,
   ArrowRight,
-  ArrowUpRight,
   RefreshCw,
   ShieldCheck,
   Sparkles,
   Gift,
   ArrowLeftRight,
+  BarChart3,
+  PieChart as PieIcon,
 } from "lucide-react";
 import Card from "../../components/ui/Card";
 import Badge from "../../components/ui/Badge";
@@ -27,18 +28,36 @@ import Button from "../../components/ui/Button";
 import Toast from "../../components/ui/Toast";
 import EmptyState from "../../components/ui/EmptyState";
 import DataTable from "../../components/ui/DataTable";
+import { AreaChartSVG, LineChartSVG, DonutSVG } from "../../components/charts/Charts";
 import {
   currentUser,
   getAmbassadorSummary,
+  getAmbassadorAnalytics,
   listAmbassadorReferees,
   listAmbassadorEarnings,
   withdrawAmbassadorEarnings,
 } from "../../lib/store";
 import { ghs, relativeTime } from "../../lib/format";
 
+/* ================================================================
+   Plan colours — same palette as AdminDashboard
+   ================================================================ */
+const PLAN_COLORS = {
+  Free: "#94a3b8",
+  Daily: "#0ea5e9",
+  Weekly: "#6366f1",
+  Monthly: "#f59e0b",
+  Yearly: "#059669",
+};
+const STATUS_COLORS = {
+  Active: "#10b981",
+  Revoked: "#ef4444",
+};
+
 export default function AmbassadorDashboard() {
   const [user, setUser] = useState(null);
   const [summary, setSummary] = useState(null);
+  const [analytics, setAnalytics] = useState(null);
   const [referees, setReferees] = useState([]);
   const [earnings, setEarnings] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -48,8 +67,9 @@ export default function AmbassadorDashboard() {
   const [copiedLink, setCopiedLink] = useState(false);
   const [withdrawOpen, setWithdrawOpen] = useState(false);
   const [withdrawing, setWithdrawing] = useState(false);
+  const [range, setRange] = useState(30);
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (days = range) => {
     setLoading(true);
     setError("");
     try {
@@ -59,26 +79,34 @@ export default function AmbassadorDashboard() {
         return;
       }
       setUser(u);
-      const summary = await getAmbassadorSummary();
-      setSummary(summary);
-      if (summary?.status === "approved") {
-        const [rs, es] = await Promise.all([
-          listAmbassadorReferees(),
-          listAmbassadorEarnings(),
+      const s = await getAmbassadorSummary();
+      setSummary(s);
+      if (s?.status === "approved") {
+        const [rs, es, an] = await Promise.all([
+          listAmbassadorReferees().catch(() => []),
+          listAmbassadorEarnings().catch(() => []),
+          getAmbassadorAnalytics(days).catch(() => null),
         ]);
         setReferees(rs);
         setEarnings(es);
+        setAnalytics(an);
       }
     } catch (err) {
       setError(err.message || "Could not load your ambassador dashboard.");
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [range]);
 
   useEffect(() => {
     load();
-  }, [load]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  function changeRange(days) {
+    setRange(days);
+    load(days);
+  }
 
   async function copyText(text, which) {
     try {
@@ -129,7 +157,70 @@ export default function AmbassadorDashboard() {
     }
   }
 
-  /* ---------------- COLUMNS ---------------- */
+  /* ---------------- Chart data ---------------- */
+
+  const signupsChart = useMemo(() => {
+    const rows = analytics?.signupsSeries || [];
+    if (!rows.length) return [];
+    const step = Math.max(1, Math.ceil(rows.length / 6));
+    return rows.map((r, i) => {
+      const d = new Date(r.date);
+      const label = Number.isNaN(d.getTime())
+        ? r.date
+        : d.toLocaleDateString("en-GH", { day: "numeric", month: "short" });
+      return {
+        label: i % step === 0 ? label : "",
+        value: Number(r.count || 0),
+      };
+    });
+  }, [analytics]);
+
+  const earningsChart = useMemo(() => {
+    const rows = analytics?.earningsSeries || [];
+    if (!rows.length) return [];
+    const step = Math.max(1, Math.ceil(rows.length / 6));
+    return rows.map((r, i) => {
+      const d = new Date(r.date);
+      const label = Number.isNaN(d.getTime())
+        ? r.date
+        : d.toLocaleDateString("en-GH", { day: "numeric", month: "short" });
+      return {
+        label: i % step === 0 ? label : "",
+        value: Number(r.total || 0),
+        plan: Number(r.plan || 0),
+        order: Number(r.order || 0),
+      };
+    });
+  }, [analytics]);
+
+  const planMix = useMemo(() => {
+    const rows = analytics?.planMix || [];
+    return rows.map((r) => ({
+      name: r.name,
+      value: Number(r.value || 0),
+      color: PLAN_COLORS[r.name] || "#64748b",
+    }));
+  }, [analytics]);
+
+  const statusMix = useMemo(() => {
+    const rows = analytics?.statusMix || [];
+    return rows.map((r) => ({
+      name: r.name,
+      value: Number(r.value || 0),
+      color: STATUS_COLORS[r.name] || "#64748b",
+    }));
+  }, [analytics]);
+
+  const totalSignupsInRange = useMemo(
+    () => signupsChart.reduce((s, r) => s + (r.value || 0), 0),
+    [signupsChart]
+  );
+  const totalEarnedInRange = useMemo(
+    () => earningsChart.reduce((s, r) => s + (r.value || 0), 0),
+    [earningsChart]
+  );
+
+  /* ---------------- Columns ---------------- */
 
   const refereesCols = useMemo(
     () => [
@@ -248,7 +339,7 @@ export default function AmbassadorDashboard() {
     []
   );
 
-  /* ---------------- STATES ---------------- */
+  /* ---------------- States ---------------- */
 
   if (loading) {
     return (
@@ -287,7 +378,7 @@ export default function AmbassadorDashboard() {
               {error}
             </p>
             <button
-              onClick={load}
+              onClick={() => load()}
               className="mt-3 inline-flex items-center gap-1.5 h-8 px-3 rounded-md border border-line-strong bg-white text-[12px] font-medium text-ink-700 hover:bg-surface-sunken transition"
             >
               <RefreshCw className="w-3.5 h-3.5" /> Try again
@@ -368,9 +459,8 @@ export default function AmbassadorDashboard() {
               </p>
 
               <div className="mt-4 rounded-md border border-line-subtle bg-surface-base p-3 text-[11.5px] text-ink-600 leading-relaxed">
-                You can still use Emco as a seller, or you can re-apply after
-                addressing the feedback above. If you have questions, message
-                our team on WhatsApp.
+                You can still use Emco as a seller, or re-apply after
+                addressing the feedback above.
               </div>
 
               <div className="mt-4 flex flex-col sm:flex-row gap-2">
@@ -419,19 +509,37 @@ export default function AmbassadorDashboard() {
             Hi {firstName}
           </h1>
           <p className="text-[12.5px] text-ink-500 mt-1">
-            Here's what's happening with your referrals and earnings.
+            Here's how your referrals are performing over the last {range} days.
           </p>
         </div>
-        <button
-          type="button"
-          onClick={load}
-          className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-md border border-line-strong bg-white text-[12px] font-medium text-ink-700 hover:bg-surface-sunken transition"
-        >
-          <RefreshCw className="w-3.5 h-3.5" /> Refresh
-        </button>
+        <div className="flex items-center gap-2">
+          <div className="inline-flex items-center rounded-md border border-line-strong bg-white overflow-hidden text-[11.5px] font-medium">
+            {[7, 30, 90].map((d) => (
+              <button
+                key={d}
+                type="button"
+                onClick={() => changeRange(d)}
+                className={`h-8 px-2.5 ${
+                  range === d
+                    ? "bg-ink-900 text-white"
+                    : "text-ink-700 hover:bg-surface-sunken"
+                }`}
+              >
+                {d}d
+              </button>
+            ))}
+          </div>
+          <button
+            type="button"
+            onClick={() => load()}
+            className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-md border border-line-strong bg-white text-[12px] font-medium text-ink-700 hover:bg-surface-sunken transition"
+          >
+            <RefreshCw className="w-3.5 h-3.5" /> Refresh
+          </button>
+        </div>
       </div>
 
-      {/* KPI STRIP — same shape as the seller dashboard period cards */}
+      {/* KPI STRIP */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-5">
         <Kpi
           icon={Users}
@@ -457,7 +565,136 @@ export default function AmbassadorDashboard() {
         />
       </div>
 
-      {/* CODE + LINK ROW */}
+      {/* CHART — Signups over time */}
+      <Card className="p-4 sm:p-5 mb-5">
+        <div className="flex items-start justify-between gap-2 mb-3 flex-wrap">
+          <div>
+            <h2 className="font-display font-semibold text-ink-900 text-sm sm:text-base flex items-center gap-1.5">
+              <BarChart3 className="w-4 h-4 text-ink-500" />
+              Signups · last {range} days
+            </h2>
+            <p className="text-[11px] text-ink-500 mt-0.5">
+              New referrals attributed to your link each day.
+            </p>
+          </div>
+          <Badge tone="neutral">{totalSignupsInRange} total</Badge>
+        </div>
+        <AreaChartSVG
+          data={signupsChart}
+          height={200}
+          formatValue={(v) => `${v} signups`}
+        />
+      </Card>
+
+      {/* CHART — Earnings over time */}
+      <Card className="p-4 sm:p-5 mb-5">
+        <div className="flex items-start justify-between gap-2 mb-3 flex-wrap">
+          <div>
+            <h2 className="font-display font-semibold text-ink-900 text-sm sm:text-base flex items-center gap-1.5">
+              <TrendingUp className="w-4 h-4 text-ink-500" />
+              Earnings · last {range} days
+            </h2>
+            <p className="text-[11px] text-ink-500 mt-0.5">
+              Daily earnings credited to your balance.
+            </p>
+          </div>
+          <Badge tone="brand">{ghs(totalEarnedInRange)} total</Badge>
+        </div>
+        <AreaChartSVG
+          data={earningsChart}
+          height={200}
+          formatValue={(v) => ghs(v)}
+        />
+      </Card>
+
+      {/* DONUTS — Plan mix + status mix */}
+      <div className="grid gap-4 lg:grid-cols-2 mb-5">
+        <Card className="p-4 sm:p-5">
+          <div className="mb-3">
+            <h2 className="font-display font-semibold text-ink-900 text-sm sm:text-base flex items-center gap-1.5">
+              <PieIcon className="w-4 h-4 text-ink-500" />
+              Plan mix
+            </h2>
+            <p className="text-[11px] text-ink-500 mt-0.5">
+              Which plans your referrals subscribed to.
+            </p>
+          </div>
+          {planMix.length === 0 ? (
+            <EmptyState
+              icon={Crown}
+              title="No plan data yet"
+              body="Once your referrals buy a plan, the breakdown shows here."
+            />
+          ) : (
+            <>
+              <DonutSVG data={planMix} height={180} />
+              <ul className="mt-2 space-y-1">
+                {planMix.map((p) => (
+                  <li
+                    key={p.name}
+                    className="flex items-center justify-between text-[11.5px]"
+                  >
+                    <span className="inline-flex items-center gap-2 text-ink-600">
+                      <span
+                        className="w-2 h-2 rounded-full"
+                        style={{ backgroundColor: p.color }}
+                      />
+                      {p.name}
+                    </span>
+                    <span className="font-medium text-ink-900 tabular-nums">
+                      {p.value}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+        </Card>
+
+        <Card className="p-4 sm:p-5">
+          <div className="mb-3">
+            <h2 className="font-display font-semibold text-ink-900 text-sm sm:text-base flex items-center gap-1.5">
+              <PieIcon className="w-4 h-4 text-ink-500" />
+              Referral status
+            </h2>
+            <p className="text-[11px] text-ink-500 mt-0.5">
+              Active vs revoked referrals.
+            </p>
+          </div>
+          {statusMix.length === 0 ? (
+            <EmptyState
+              icon={Users}
+              title="No referral status yet"
+              body="Statuses appear here once you have referrals."
+            />
+          ) : (
+            <>
+              <DonutSVG data={statusMix} height={180} />
+              <ul className="mt-2 space-y-1">
+                {statusMix.map((s) => (
+                  <li
+                    key={s.name}
+                    className="flex items-center justify-between text-[11.5px]"
+                  >
+                    <span className="inline-flex items-center gap-2 text-ink-600">
+                      <span
+                        className="w-2 h-2 rounded-full"
+                        style={{ backgroundColor: s.color }}
+                      />
+                      {s.name}
+                    </span>
+                    <span className="font-medium text-ink-900 tabular-nums">
+                      {s.value}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+        </Card>
+      </div>
+
+      {/* CODE + LINK */}
       <div className="grid md:grid-cols-2 gap-3 mb-5">
         <div className="rounded-md border border-line-subtle bg-white p-4">
           <div className="flex items-center justify-between mb-2">
@@ -483,10 +720,6 @@ export default function AmbassadorDashboard() {
               {copiedCode ? "Copied" : "Copy"}
             </button>
           </div>
-          <p className="text-[11px] text-ink-400 mt-2 leading-relaxed">
-            Share this code with your followers. Every seller who signs up with
-            it is permanently linked to you.
-          </p>
         </div>
 
         <div className="rounded-md border border-line-subtle bg-white p-4">
@@ -516,10 +749,6 @@ export default function AmbassadorDashboard() {
               {copiedLink ? "Copied" : "Copy"}
             </button>
           </div>
-          <p className="text-[11px] text-ink-400 mt-2 leading-relaxed">
-            Send this link to anyone. Clicking it prefills your code on the
-            signup form.
-          </p>
         </div>
       </div>
 
@@ -586,8 +815,8 @@ export default function AmbassadorDashboard() {
           </div>
           <div className="min-w-0">
             <p className="text-[12.5px] font-medium text-ink-900">
-              You earn {summary.rates.planRatePct}% of every plan your referrals
-              buy
+              You earn {summary.rates.planRatePct}% of every plan your
+              referrals buy
             </p>
             <p className="text-[11.5px] text-ink-500 mt-1 leading-relaxed">
               Every seller who joins with your code earns you{" "}
@@ -705,13 +934,13 @@ function Kpi({ icon: Icon, label, value, tone }) {
         <p className="text-[10px] font-semibold uppercase tracking-wider text-ink-500">
           {label}
         </p>
-        <div
-          className={`w-6 h-6 rounded grid place-items-center ${iconCls}`}
-        >
+        <div className={`w-6 h-6 rounded grid place-items-center ${iconCls}`}>
           <Icon className="w-3.5 h-3.5" />
         </div>
       </div>
-      <p className={`text-[20px] font-display font-semibold tabular-nums leading-none ${toneCls}`}>
+      <p
+        className={`text-[20px] font-display font-semibold tabular-nums leading-none ${toneCls}`}
+      >
         {value}
       </p>
     </div>

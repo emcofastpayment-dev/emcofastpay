@@ -21,6 +21,10 @@ import BlogAuthor from "./pages/marketing/BlogAuthor";
 import Careers from "./pages/marketing/Careers";
 import Brand from "./pages/marketing/Brand";
 
+import Terms from "./pages/legal/Terms";
+import Privacy from "./pages/legal/Privacy";
+import SellerAgreement from "./pages/legal/SellerAgreement";
+
 import Login from "./pages/auth/Login";
 import RegisterSeller from "./pages/auth/RegisterSeller";
 import RegisterAmbassador from "./pages/auth/RegisterAmbassador";
@@ -39,6 +43,10 @@ import AccountSettings from "./pages/seller/AccountSettings";
 import SellerReferrals from "./pages/seller/Referrals";
 
 import AmbassadorDashboard from "./pages/ambassador/AmbassadorDashboard";
+import AmbassadorReferees from "./pages/ambassador/AmbassadorReferees";
+import AmbassadorEarnings from "./pages/ambassador/AmbassadorEarnings";
+import AmbassadorWithdrawals from "./pages/ambassador/AmbassadorWithdrawals";
+import AmbassadorPayoutSettings from "./pages/ambassador/AmbassadorPayoutSettings";
 
 import AdminDashboard from "./pages/admin/Dashboard";
 import AdminSellers from "./pages/admin/Sellers";
@@ -202,6 +210,11 @@ export default function App() {
         <Route path="/careers" element={<MarketingLayout><Careers /></MarketingLayout>} />
         <Route path="/brand" element={<MarketingLayout><Brand /></MarketingLayout>} />
 
+        {/* Legal pages */}
+        <Route path="/terms" element={<MarketingLayout><Terms /></MarketingLayout>} />
+        <Route path="/privacy" element={<MarketingLayout><Privacy /></MarketingLayout>} />
+        <Route path="/seller-agreement" element={<MarketingLayout><SellerAgreement /></MarketingLayout>} />
+
         {/* Blog — index + taxonomy pages first, then the post catch-all */}
         <Route path="/blog" element={<MarketingLayout><Blog /></MarketingLayout>} />
         <Route path="/blog/category/:slug" element={<MarketingLayout><BlogCategory /></MarketingLayout>} />
@@ -268,13 +281,53 @@ export default function App() {
           element={<ProtectedRoute role="seller"><SellerLayout><AccountSettings /></SellerLayout></ProtectedRoute>}
         />
 
-        {/* Ambassador dashboard */}
+        {/* Ambassador dashboard — Overview + sub-pages share one layout */}
         <Route
           path="/ambassador/dashboard"
           element={
             <ProtectedRoute role="ambassador">
               <AmbassadorLayout>
                 <AmbassadorDashboard />
+              </AmbassadorLayout>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/ambassador/dashboard/referees"
+          element={
+            <ProtectedRoute role="ambassador">
+              <AmbassadorLayout>
+                <AmbassadorReferees />
+              </AmbassadorLayout>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/ambassador/dashboard/earnings"
+          element={
+            <ProtectedRoute role="ambassador">
+              <AmbassadorLayout>
+                <AmbassadorEarnings />
+              </AmbassadorLayout>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/ambassador/dashboard/withdrawals"
+          element={
+            <ProtectedRoute role="ambassador">
+              <AmbassadorLayout>
+                <AmbassadorWithdrawals />
+              </AmbassadorLayout>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/ambassador/dashboard/settings"
+          element={
+            <ProtectedRoute role="ambassador">
+              <AmbassadorLayout>
+                <AmbassadorPayoutSettings />
               </AmbassadorLayout>
             </ProtectedRoute>
           }

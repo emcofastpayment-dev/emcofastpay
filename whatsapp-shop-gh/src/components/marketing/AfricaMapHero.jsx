@@ -46,7 +46,7 @@ export default function AfricaMapHero() {
             onMouseLeave={() => setHovered(false)}
             onFocus={() => setHovered(true)}
             onBlur={() => setHovered(false)}
-            aria-label="Emco is live in Ghana — get paid faster, locally"
+            aria-label="Emco is live in Ghana — get paid to your MoMo on the next working day"
             className="relative w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-white border-2 border-brand-500 shadow-lg grid place-items-center cursor-pointer transition-transform hover:scale-110 focus:outline-none focus-visible:ring-4 focus-visible:ring-brand-500/30"
           >
             <img
@@ -65,11 +65,12 @@ export default function AfricaMapHero() {
                   <MapPin className="w-4 h-4 text-brand-400 mt-0.5 flex-shrink-0" />
                   <div>
                     <p className="text-sm font-semibold leading-snug">
-                      Get paid faster, locally.
+                      Get paid locally.
                     </p>
                     <p className="text-xs text-white/70 mt-1 leading-relaxed">
-                      Emco is live in Ghana. Your buyers pay with MoMo. You
-                      get the money same day.
+                      Emco is live in Ghana. Your buyers pay with MoMo. Paystack
+                      settles to your MoMo on the next working day (T+1) —
+                      never the same day.
                     </p>
                   </div>
                 </div>
@@ -85,7 +86,7 @@ export default function AfricaMapHero() {
         <div className="flex items-center gap-2">
           <span className="w-2 h-2 rounded-full bg-brand-500 animate-pulse" />
           <span className="text-xs text-ink-500">
-            Live in Ghana · Expanding across Africa
+            Live in Ghana · Payouts on the next working day (T+1)
           </span>
         </div>
         <Link

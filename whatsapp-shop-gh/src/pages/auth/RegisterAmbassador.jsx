@@ -11,7 +11,7 @@ import {
   AlertCircle,
 } from "lucide-react";
 import { registerAmbassador } from "../../lib/store";
-import { BRAND } from "../../lib/brand";
+import { MOMO_NETWORKS, BRAND } from "../../lib/brand";
 
 /* ================================================================
    Social icons — inline SVG, no lucide deep-tree imports.
@@ -84,7 +84,7 @@ function MessageCircleIcon({ className }) {
    Constants
    ================================================================ */
 
-const STEPS = ["Account", "Socials", "Pitch", "Done"];
+const STEPS = ["Account", "Socials", "Payout", "Pitch", "Done"];
 
 const GHANA_REGIONS = [
   "Greater Accra", "Ashanti", "Western", "Central", "Eastern", "Volta",
@@ -158,6 +158,10 @@ export default function RegisterAmbassador() {
     audience: "",
     pitch: "",
     marketingOptIn: true,
+    // ── MoMo payout info (same fields as seller signup) ──
+    momoNetwork: "MTN",
+    momoNumber: "",
+    momoAccountName: "",
   });
 
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
@@ -185,6 +189,15 @@ export default function RegisterAmbassador() {
   }
 
   function validateStep3() {
+    const cleanMomo = form.momoNumber.replace(/\D/g, "");
+    if (cleanMomo.length < 9)
+      return "Please enter a valid Ghana MoMo number.";
+    if (!form.momoAccountName.trim())
+      return "Please enter the name registered on your MoMo.";
+    return "";
+  }
+
+  function validateStep4() {
     if (form.pitch.trim().length < 30)
       return "Please tell us a bit more about why you want to be an ambassador (at least 30 characters).";
     return "";
@@ -193,14 +206,13 @@ export default function RegisterAmbassador() {
   function next(e) {
     e?.preventDefault();
     setError("");
-    const msg =
-      step === 1
-        ? validateStep1()
-        : step === 2
-        ? validateStep2()
-        : validateStep3();
+    let msg = "";
+    if (step === 1) msg = validateStep1();
+    else if (step === 2) msg = validateStep2();
+    else if (step === 3) msg = validateStep3();
+    else msg = validateStep4();
     if (msg) return setError(msg);
-    setStep((s) => Math.min(s + 1, 4));
+    setStep((s) => Math.min(s + 1, 5));
   }
 
   function back() {
@@ -211,7 +223,7 @@ export default function RegisterAmbassador() {
   async function finish(e) {
     e?.preventDefault();
     setError("");
-    const msg = validateStep3();
+    const msg = validateStep4();
     if (msg) return setError(msg);
 
     setSubmitting(true);
@@ -219,8 +231,9 @@ export default function RegisterAmbassador() {
       await registerAmbassador({
         ...form,
         phone: form.phone.replace(/\D/g, ""),
+        momoNumber: form.momoNumber.replace(/\D/g, ""),
       });
-      setStep(4);
+      setStep(5);
       setTimeout(() => navigate("/ambassador", { replace: true }), 1600);
     } catch (err) {
       setError(err.message || "Could not submit application. Please try again.");
@@ -505,8 +518,74 @@ export default function RegisterAmbassador() {
               </form>
             )}
 
-            {/* STEP 3 — PITCH */}
+            {/* STEP 3 — PAYOUT (MoMo, same fields as seller signup) */}
             {step === 3 && (
+              <form onSubmit={next} className="space-y-3">
+                <div>
+                  <p className="block text-[12px] font-medium text-ink-700 mb-1">
+                    MoMo payout details
+                  </p>
+                  <p className="text-[11px] text-ink-500 mb-2 leading-relaxed">
+                    Your 50% share is paid to this MoMo number. Paystack
+                    settles on the next working day (T+1), so money lands
+                    within 24 hours — never the same day.
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-[110px_1fr] gap-2">
+                  <select
+                    aria-label="Network"
+                    value={form.momoNetwork}
+                    onChange={(e) => set("momoNetwork", e.target.value)}
+                    className={inputBase}
+                  >
+                    {MOMO_NETWORKS.map((m) => (
+                      <option key={m.value} value={m.value}>
+                        {m.label}
+                      </option>
+                    ))}
+                  </select>
+                  <input
+                    aria-label="MoMo number"
+                    type="tel"
+                    inputMode="numeric"
+                    required
+                    value={form.momoNumber}
+                    onChange={(e) => set("momoNumber", e.target.value)}
+                    placeholder="0244123456"
+                    className={inputBase}
+                  />
+                </div>
+                <input
+                  aria-label="MoMo account name"
+                  type="text"
+                  required
+                  value={form.momoAccountName}
+                  onChange={(e) => set("momoAccountName", e.target.value)}
+                  placeholder="Name on your MoMo wallet"
+                  className={inputBase}
+                />
+
+                <div className="flex gap-2 pt-0.5">
+                  <button
+                    type="button"
+                    onClick={back}
+                    className="inline-flex flex-1 items-center justify-center gap-1.5 h-10 rounded-md border border-line-strong bg-white text-[13px] font-medium text-ink-700 transition hover:bg-surface-sunken"
+                  >
+                    <ArrowLeft className="h-3.5 w-3.5" /> Back
+                  </button>
+                  <button
+                    type="submit"
+                    className="inline-flex flex-[2] items-center justify-center gap-1.5 h-10 rounded-md bg-ink-900 text-[13px] font-semibold text-white transition hover:bg-ink-800"
+                  >
+                    Continue <ArrowRight className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              </form>
+            )}
+
+            {/* STEP 4 — PITCH */}
+            {step === 4 && (
               <form onSubmit={finish} className="space-y-3">
                 <Field
                   label="Why do you want to be an ambassador?"
@@ -564,8 +643,8 @@ export default function RegisterAmbassador() {
               </form>
             )}
 
-            {/* STEP 4 — DONE */}
-            {step === 4 && (
+            {/* STEP 5 — DONE */}
+            {step === 5 && (
               <div className="pt-1">
                 <div className="grid h-10 w-10 place-items-center rounded-md bg-brand-50 text-brand-600">
                   <Check className="h-4 w-4" />
@@ -634,14 +713,14 @@ export default function RegisterAmbassador() {
 
             <p className="mt-3 text-[13px] text-white/65 max-w-sm leading-relaxed">
               Ambassadors earn 50% of every plan their referrals buy — for
-              life. Paid to MoMo within 24 hours of a withdrawal.
+              life. Paid to your MoMo on the next working day (T+1).
             </p>
 
             <ul className="mt-8 space-y-2.5 max-w-sm">
               {[
                 "Admin-approved, unique AMB codes",
                 "50% of every plan, for life",
-                "MoMo payouts within 24 hours",
+                "MoMo payouts on the next working day (T+1)",
                 "90-day attribution window",
               ].map((t) => (
                 <li

@@ -195,23 +195,6 @@ export default function Referrals() {
       }
       setUser(u);
 
-      /*
-        IMPORTANT:
-          `getReferralSummary`, `listReferees`, and `listReferralEarnings`
-          now THROW on real backend errors (401, 500, network) instead
-          of silently returning `null`/`[]`. That means:
-
-            - If the backend is down, `Promise.all` rejects, we hit
-              the `catch` below, and the error banner renders.
-            - If the backend responds 200 with zero referrals, we
-              get `referees: []`, `earnings: []`, and the empty
-              states render correctly.
-
-          The old `if (!sum) { setError(...) }` guard is now
-          unnecessary because `sum` will never be `null` on success.
-          We keep a defensive check in case the backend ever returns
-          an unexpected shape.
-      */
       const [sum, refRows, earnRows] = await Promise.all([
         getReferralSummary(),
         listReferees(),
@@ -292,20 +275,6 @@ export default function Referrals() {
   async function doWithdraw(amountGHS) {
     setWithdrawing(true);
     try {
-      /*
-        Backend now returns 202 Accepted with:
-          {
-            success: true,
-            pending: true,
-            amountGHS,
-            scheduledForAt,
-            message,
-          }
-
-        Nothing has been paid yet — the hourly sweep will release it
-        within ~24h. Show a "Scheduled" toast, not a "Done" toast, so
-        the seller isn't misled.
-      */
       const res = await withdrawReferralEarnings(amountGHS);
       const amount = Number(res?.amountGHS || amountGHS || 0);
       const message =
@@ -947,6 +916,11 @@ export default function Referrals() {
             released to your MoMo within <strong>24 hours</strong> of the
             withdraw request — the same professional cadence Paystack uses for
             seller payouts.
+          </li>
+          <li>
+            Paystack charges <strong>1.95%</strong> on each transaction and a
+            flat transfer fee when money is sent to MoMo. Emco covers these so
+            the amount shown in your balance is what you actually receive.
           </li>
         </ul>
       </Card>

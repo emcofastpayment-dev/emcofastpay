@@ -1435,6 +1435,94 @@ export async function listAmbassadorEarnings(limit = 50) {
 export async function withdrawAmbassadorEarnings(amountGHS) {
   return api.ambassadorWithdraw(amountGHS);
 }
+export async function getAmbassadorAnalytics(days = 30) {
+  return api.ambassadorAnalytics(days);
+}
+
+/* ----------------------------------------------------------------
+   AMBASSADOR — payout setup (mirrors seller payout flow)
+   ---------------------------------------------------------------- */
+
+export async function setupAmbassadorPayout(payload) {
+  if (!payload?.momoNetwork || !payload?.momoNumber || !payload?.momoAccountName) {
+    throw new Error(
+      "setupAmbassadorPayout: momoNetwork, momoNumber, momoAccountName are required"
+    );
+  }
+  const res = await api.ambassadorSetupPayout(payload);
+  if (currentUserCache) {
+    currentUserCache = {
+      ...currentUserCache,
+      momoNetwork: payload.momoNetwork,
+      momoNumber: payload.momoNumber,
+      momoAccountName: payload.momoAccountName,
+      paystackRecipientCode:
+        res?.recipientCode || currentUserCache.paystackRecipientCode,
+      paystackAccountVerified: !!res?.verifiedName,
+      paystackAccountVerifiedAt: res?.verifiedName
+        ? new Date().toISOString()
+        : null,
+    };
+  }
+  return res;
+}
+
+export async function updateAmbassadorPayout(payload) {
+  const res = await api.ambassadorUpdatePayout(payload);
+  if (res?.user) {
+    currentUserCache = res.user;
+  } else if (currentUserCache && payload) {
+    const identityChanged =
+      (payload.momoNetwork &&
+        payload.momoNetwork !== currentUserCache.momoNetwork) ||
+      (payload.momoNumber &&
+        payload.momoNumber !== currentUserCache.momoNumber) ||
+      (payload.momoAccountName &&
+        payload.momoAccountName !== currentUserCache.momoAccountName);
+    if (identityChanged) {
+      currentUserCache = {
+        ...currentUserCache,
+        ...payload,
+        paystackRecipientCode: "",
+        paystackAccountVerified: false,
+        paystackAccountVerifiedAt: null,
+      };
+    }
+  }
+  return res;
+}
+
+export async function getAmbassadorPayoutBalance() {
+  const raw = await api.ambassadorPayoutBalance();
+  const balance = Number(raw?.balanceGHS || 0);
+  const minimum = Number(raw?.minimumWithdrawGHS || 20);
+  const canWithdraw = !!raw?.canWithdraw;
+  const blockedReason = raw?.withdrawBlockedReason || "";
+
+  const noticeCopy =
+    blockedReason === "not_approved"
+      ? "Your ambassador application is still under review. Payouts unlock once approved."
+      : blockedReason === "no_recipient"
+      ? "Add your MoMo payout details below so we can send your 50% share."
+      : blockedReason === "no_balance"
+      ? "You don't have any referral balance yet."
+      : blockedReason === "below_minimum"
+      ? `Your balance is below the GHS ${minimum.toFixed(2)} minimum withdrawal.`
+      : "You can withdraw any amount, or all of it. Money lands in your MoMo within 24 hours (T+1).";
+
+  return {
+    balanceGHS: balance,
+    minimumWithdrawGHS: minimum,
+    canWithdraw,
+    withdrawBlockedReason: blockedReason,
+    recipientSetup: !!raw?.recipientSetup,
+    momoNetwork: raw?.momoNetwork || "",
+    momoNumber: raw?.momoNumber || "",
+    momoAccountName: raw?.momoAccountName || "",
+    paystackAccountVerified: !!raw?.paystackAccountVerified,
+    noticeCopy,
+  };
+}
 
 /* Admin — ambassador management */
 

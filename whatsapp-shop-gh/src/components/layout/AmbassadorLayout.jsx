@@ -1,5 +1,5 @@
 // src/components/layout/AmbassadorLayout.jsx
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { NavLink, Link, useLocation, useNavigate } from "react-router-dom";
 import {
   LayoutDashboard,
@@ -40,9 +40,20 @@ const NAV = [
 
 export default function AmbassadorLayout({ children }) {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [user, setUser] = useState(null);
   const location = useLocation();
   const navigate = useNavigate();
-  const user = currentUser();
+
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      const u = await currentUser();
+      if (alive) setUser(u);
+    })();
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   const current =
     NAV.find(
@@ -57,8 +68,6 @@ export default function AmbassadorLayout({ children }) {
     navigate("/");
   }
 
-  /* Sidebar content is defined once and reused for both the fixed
-     desktop rail and the mobile drawer. */
   const SidebarContent = (
     <div className="flex flex-col h-full min-h-0">
       {/* Brand */}
@@ -82,7 +91,6 @@ export default function AmbassadorLayout({ children }) {
         </span>
       </div>
 
-      {/* Nav — scrolls independently if it overflows */}
       <nav className="flex-1 min-h-0 overflow-y-auto px-2 py-3">
         <p className="text-[10px] font-medium uppercase tracking-wider text-ink-400 px-2 mb-1.5">
           Program
@@ -136,7 +144,6 @@ export default function AmbassadorLayout({ children }) {
         </ul>
       </nav>
 
-      {/* User footer — pinned to bottom */}
       {user && (
         <div className="border-t border-line-subtle p-2 shrink-0">
           <div className="flex items-center gap-2 px-2 py-1.5 rounded-md">
@@ -165,21 +172,11 @@ export default function AmbassadorLayout({ children }) {
   );
 
   return (
-    /*
-      Scroll model:
-        - outer:   h-[100dvh] + overflow-hidden → locks the page height
-        - sidebar: h-full + flex-col → nav scrolls internally
-        - main:    h-full + flex-col → topbar stays pinned, content scrolls
-        Nothing outside the main content area scrolls, so the sidebar and
-        topbar never drift. This matches SellerLayout / AdminLayout.
-    */
     <div className="h-[100dvh] overflow-hidden bg-surface-base flex">
-      {/* Desktop sidebar */}
       <aside className="hidden lg:flex w-60 shrink-0 bg-white border-r border-line-subtle h-full min-h-0">
         {SidebarContent}
       </aside>
 
-      {/* Mobile drawer */}
       {mobileOpen && (
         <>
           <div
@@ -193,9 +190,7 @@ export default function AmbassadorLayout({ children }) {
         </>
       )}
 
-      {/* Main column — its own scroll container */}
       <div className="flex-1 min-w-0 flex flex-col h-full min-h-0">
-        {/* Top bar — sticky within the scroll container */}
         <header className="shrink-0 bg-white/90 backdrop-blur border-b border-line-subtle">
           <div className="h-14 px-4 sm:px-6 flex items-center gap-3">
             <button
@@ -238,7 +233,6 @@ export default function AmbassadorLayout({ children }) {
           </div>
         </header>
 
-        {/* Scrolling content area */}
         <main className="flex-1 min-h-0 overflow-y-auto">
           <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 lg:py-8 pb-10">
             {children}

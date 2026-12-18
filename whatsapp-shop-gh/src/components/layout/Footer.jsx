@@ -173,14 +173,14 @@ export default function Footer() {
               </Link>
             </li>
             <li>
-              <a href="#" className="hover:text-white transition">
+              <Link to="/careers" className="hover:text-white transition">
                 Careers
-              </a>
+              </Link>
             </li>
             <li>
-              <a href="#" className="hover:text-white transition">
-                Press
-              </a>
+              <Link to="/brand" className="hover:text-white transition">
+                Brand
+              </Link>
             </li>
           </ul>
         </div>
@@ -189,24 +189,27 @@ export default function Footer() {
           <h4 className="text-sm font-semibold text-white mb-3">Legal</h4>
           <ul className="space-y-2 text-sm">
             <li>
-              <a href="#" className="hover:text-white transition">
+              <Link to="/terms" className="hover:text-white transition">
                 Terms of service
-              </a>
+              </Link>
             </li>
             <li>
-              <a href="#" className="hover:text-white transition">
+              <Link to="/privacy" className="hover:text-white transition">
                 Privacy policy
-              </a>
+              </Link>
             </li>
             <li>
-              <a href="#" className="hover:text-white transition">
+              <Link to="/terms" className="hover:text-white transition">
                 Refund policy
-              </a>
+              </Link>
             </li>
             <li>
-              <a href="#" className="hover:text-white transition">
+              <Link
+                to="/seller-agreement"
+                className="hover:text-white transition"
+              >
                 Seller agreement
-              </a>
+              </Link>
             </li>
           </ul>
         </div>
