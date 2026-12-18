@@ -26,6 +26,7 @@ import {
   ChevronLeft,
   BookOpen,
   Users,
+  MessageSquareQuote,
 } from "lucide-react";
 import {
   currentUser,
@@ -34,7 +35,7 @@ import {
   getNotifications,
   markNotificationsRead,
   markNotificationRead,
-  getReferralSummary, // ← was getReferralInfo (legacy shim)
+  getReferralSummary,
   setTourState,
 } from "../../lib/store";
 import { BRAND } from "../../lib/brand";
@@ -56,9 +57,8 @@ const NAV_BILLING = [
 ];
 
 const NAV_ACCOUNT = [
-  // Referrals live here — it's a growth/earnings feature, but conceptually
-  // part of the seller's account, not their sales ops.
   { to: "/seller/referrals", label: "Referrals", icon: Gift },
+  { to: "/seller/testimonials", label: "Testimonials", icon: MessageSquareQuote },
   { to: "/seller/settings", label: "Account settings", icon: Settings },
 ];
 
@@ -72,7 +72,7 @@ export default function SellerLayout({ children }) {
   const [user, setUser] = useState(null);
   const [stores, setStores] = useState([]);
   const [notifications, setNotifications] = useState([]);
-  const [referral, setReferral] = useState(null); // full summary or null
+  const [referral, setReferral] = useState(null);
   const [referralLoaded, setReferralLoaded] = useState(false);
   const [booting, setBooting] = useState(true);
 
@@ -114,15 +114,12 @@ export default function SellerLayout({ children }) {
         setNotifications(n || []);
         setBooting(false);
 
-        // Fetch referral summary ONCE on boot (not on every 30s tick).
-        // getReferralSummary() ensures a code exists server-side, so
-        // the tile will render even on first visit.
         try {
           const summary = await getReferralSummary();
           if (!alive) return;
           setReferral(summary);
         } catch {
-          /* silent — tile just won't show */
+          /* silent */
         } finally {
           if (alive) setReferralLoaded(true);
         }
@@ -139,13 +136,11 @@ export default function SellerLayout({ children }) {
     };
   }, [navigate]);
 
-  /* Poll notifications every 30s (referrals NOT polled — separate concern) */
   useEffect(() => {
     const id = setInterval(() => setTick((t) => t + 1), 30 * 1000);
     return () => clearInterval(id);
   }, []);
 
-  /* Refresh notifications when tick fires */
   useEffect(() => {
     if (!user?.email) return;
     setNotifications(getNotifications(user.email));
@@ -156,7 +151,6 @@ export default function SellerLayout({ children }) {
     [notifications]
   );
 
-  /* Close popovers on route change */
   useEffect(() => {
     setMobileOpen(false);
     setNotifOpen(false);
@@ -165,7 +159,6 @@ export default function SellerLayout({ children }) {
     setStoreOpen(false);
   }, [location.pathname]);
 
-  /* Escape closes any open popover + drawer */
   useEffect(() => {
     function onKey(e) {
       if (e.key === "Escape") {
@@ -180,7 +173,6 @@ export default function SellerLayout({ children }) {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  /* Click outside closes popovers */
   useEffect(() => {
     function onDoc(e) {
       if (notifRef.current && !notifRef.current.contains(e.target))
@@ -243,10 +235,9 @@ export default function SellerLayout({ children }) {
     if (!referral?.link) return;
     try {
       await navigator.clipboard.writeText(referral.link);
-      // lightweight visual feedback — the tile button text flips to "Copied!"
       setStoreOpen(false);
     } catch {
-      /* clipboard blocked — user can copy from the Referrals page */
+      /* clipboard blocked */
     }
   }
 
@@ -254,7 +245,6 @@ export default function SellerLayout({ children }) {
 
   const sidebar = (
     <div className="flex flex-col h-full">
-      {/* Brand */}
       <div className="flex items-center justify-between h-14 px-4 border-b border-line-subtle">
         <Link to="/seller" className="flex items-center gap-2 group">
           <img
@@ -275,7 +265,6 @@ export default function SellerLayout({ children }) {
         </button>
       </div>
 
-      {/* Store switcher */}
       <div className="p-3 border-b border-line-subtle" ref={storeRef}>
         <button
           onClick={() => setStoreOpen((v) => !v)}
@@ -337,13 +326,11 @@ export default function SellerLayout({ children }) {
         )}
       </div>
 
-      {/* Nav */}
       <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-6">
         <NavGroup label="Selling" items={NAV_MAIN} />
         <NavGroup label="Billing" items={NAV_BILLING} />
         <NavGroup label="Account" items={NAV_ACCOUNT} />
 
-        {/* Referrals tile — only show when the summary actually loaded */}
         {referralLoaded && referral && (
           <div className="rounded-xl bg-gradient-to-br from-brand-50 to-white border border-brand-100 p-3">
             <div className="flex items-center gap-2 mb-1.5">
@@ -380,7 +367,6 @@ export default function SellerLayout({ children }) {
         )}
       </nav>
 
-      {/* Help menu (bottom) */}
       <div className="border-t border-line-subtle p-3" ref={helpRef}>
         <button
           onClick={() => setHelpOpen((v) => !v)}
@@ -433,7 +419,6 @@ export default function SellerLayout({ children }) {
         )}
       </div>
 
-      {/* User menu (bottom) */}
       <div className="border-t border-line-subtle p-3" ref={userRef}>
         <button
           onClick={() => setUserOpen((v) => !v)}
@@ -477,6 +462,13 @@ export default function SellerLayout({ children }) {
               <Gift className="w-3.5 h-3.5" />
               Referrals
             </Link>
+            <Link
+              to="/seller/testimonials"
+              className="w-full flex items-center gap-2 px-3 py-2 text-xs text-ink-700 hover:bg-surface-base"
+            >
+              <MessageSquareQuote className="w-3.5 h-3.5" />
+              Testimonials
+            </Link>
             <button
               onClick={handleLogout}
               className="w-full flex items-center gap-2 px-3 py-2 text-xs text-red-600 hover:bg-red-50 border-t border-line-subtle"
@@ -492,12 +484,10 @@ export default function SellerLayout({ children }) {
 
   return (
     <div className="min-h-screen bg-surface-base">
-      {/* ================= DESKTOP SIDEBAR ================= */}
       <aside className="hidden lg:flex fixed inset-y-0 left-0 w-64 bg-white border-r border-line-subtle flex-col z-30">
         {sidebar}
       </aside>
 
-      {/* ================= MOBILE DRAWER ================= */}
       {mobileOpen && (
         <>
           <div
@@ -510,9 +500,7 @@ export default function SellerLayout({ children }) {
         </>
       )}
 
-      {/* ================= MAIN ================= */}
       <div className="lg:pl-64">
-        {/* Top bar */}
         <header className="sticky top-0 z-20 h-14 bg-white/90 backdrop-blur border-b border-line-subtle flex items-center px-4 lg:px-6 gap-3">
           <button
             onClick={() => setMobileOpen(true)}
@@ -522,7 +510,6 @@ export default function SellerLayout({ children }) {
             <Menu className="w-5 h-5" />
           </button>
 
-          {/* Breadcrumbs */}
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-1 text-xs text-ink-500 truncate">
               {breadcrumb.map((b, i) => (
@@ -545,9 +532,7 @@ export default function SellerLayout({ children }) {
             </div>
           </div>
 
-          {/* Right cluster */}
           <div className="flex items-center gap-1.5">
-            {/* Notifications */}
             <div className="relative" ref={notifRef}>
               <button
                 onClick={() => setNotifOpen((v) => !v)}
@@ -608,7 +593,6 @@ export default function SellerLayout({ children }) {
               )}
             </div>
 
-            {/* Help (top bar) */}
             <button
               onClick={startTour}
               className="hidden sm:inline-flex items-center gap-1.5 h-9 px-3 rounded-lg text-xs font-medium text-ink-700 hover:bg-surface-sunken"
@@ -618,7 +602,6 @@ export default function SellerLayout({ children }) {
               Tour
             </button>
 
-            {/* User avatar (top bar) */}
             <Link
               to="/seller/settings"
               className="w-9 h-9 rounded-full bg-ink-900 text-white grid place-items-center text-xs font-semibold hover:opacity-90"
@@ -629,7 +612,6 @@ export default function SellerLayout({ children }) {
           </div>
         </header>
 
-        {/* Page content */}
         <main className="p-4 lg:p-6">{children}</main>
       </div>
     </div>
@@ -685,6 +667,7 @@ function computeBreadcrumb(pathname, activeStore) {
   else if (parts[1] === "payouts") crumbs.push({ label: "Payouts" });
   else if (parts[1] === "payments") crumbs.push({ label: "Payment history" });
   else if (parts[1] === "referrals") crumbs.push({ label: "Referrals" });
+  else if (parts[1] === "testimonials") crumbs.push({ label: "Testimonials" });
   else if (parts[1] === "settings") crumbs.push({ label: "Account settings" });
   else crumbs.push({ label: capitalize(parts[1] || "") });
   return crumbs;

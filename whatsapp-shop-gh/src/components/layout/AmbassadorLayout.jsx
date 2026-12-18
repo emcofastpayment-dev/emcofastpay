@@ -13,6 +13,7 @@ import {
   ChevronRight,
   Sparkles,
   ArrowUpRight,
+  MessageSquareQuote,
 } from "lucide-react";
 import { currentUser, logout } from "../../lib/store";
 import { BRAND } from "../../lib/brand";
@@ -30,6 +31,11 @@ const NAV = [
     to: "/ambassador/dashboard/withdrawals",
     label: "Withdrawals",
     icon: ArrowLeftRight,
+  },
+  {
+    to: "/ambassador/dashboard/testimonials",
+    label: "Testimonials",
+    icon: MessageSquareQuote,
   },
   {
     to: "/ambassador/dashboard/settings",
@@ -70,7 +76,6 @@ export default function AmbassadorLayout({ children }) {
 
   const SidebarContent = (
     <div className="flex flex-col h-full min-h-0">
-      {/* Brand */}
       <div className="px-4 h-14 border-b border-line-subtle flex items-center gap-2 shrink-0">
         <Link
           to="/"

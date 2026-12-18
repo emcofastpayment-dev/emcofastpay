@@ -48,7 +48,7 @@ const FEATURES = [
   {
     icon: Wallet,
     title: "Payments that clear",
-    body: "Buyers pay by MoMo or card. You see the money in your account, not in a screenshot.",
+    body: "Buyers pay by MoMo or card. Paystack settles to your MoMo on the next working day — T+1. No screenshots, no chasing.",
   },
   {
     icon: Truck,
@@ -88,8 +88,8 @@ const AMBASSADOR_PERKS = [
   },
   {
     icon: Clock,
-    title: "24-hour MoMo payouts",
-    body: "Withdraw anytime above GHS 20. Money reaches your wallet within a day.",
+    title: "T+1 MoMo payouts",
+    body: "Withdraw anytime above GHS 20. Paystack settles on the next working day — weekends and holidays excluded.",
   },
   {
     icon: ShieldCheck,
@@ -111,10 +111,6 @@ const AMBASSADOR_SAMPLE_PLANS = PRICING_PLANS.filter(
   priceGHS: p.priceGHS,
   interval: p.interval,
 }));
-
-/* Fallback avatar when a real seller has no avatar/cover uploaded yet. */
-const FALLBACK_SELLER_IMAGE =
-  "https://images.unsplash.com/photo-1531123897727-8f129e1688ce?w=600&h=800&fit=crop&crop=faces";
 
 /* ================================================================
    Page
@@ -170,12 +166,11 @@ export default function Home() {
             store: s.shopName || "Store",
             category: s.category || "Other",
             city: s.location || "Ghana",
-            image: s.avatar || s.cover || FALLBACK_SELLER_IMAGE,
+            image: s.avatar || s.cover || null,
             quote: s.bio || "Verified seller on Emco.",
             slug: s.slug,
             verified: !!s.verified,
           }))
-          // Verified sellers surface first, then keep a stable order.
           .sort((a, b) => Number(b.verified) - Number(a.verified))
           .slice(0, 8);
 
@@ -229,8 +224,6 @@ export default function Home() {
     <div className="overflow-hidden">
       {/* ============================================================
           HERO
-          Left-aligned headline. Not centred. Centring the hero is the
-          biggest "AI template" tell on the internet.
           ============================================================ */}
       <section className="relative overflow-hidden bg-surface-base">
         <div className="absolute inset-0 pointer-events-none overflow-hidden">
@@ -254,8 +247,8 @@ export default function Home() {
             <p className="text-sm sm:text-base xl:text-lg text-ink-600 max-w-xl mb-6 leading-relaxed">
               Emco turns your WhatsApp, Instagram, or TikTok business into a
               real store with real payment. Buyers see your products, pay with
-              MoMo, and you get the money in your account — usually the same
-              day.
+              MoMo, and Paystack settles the money to your account on the next
+              working day — T+1, weekends and holidays excluded.
             </p>
 
             <div className="flex flex-col sm:flex-row gap-2 mb-5">
@@ -285,7 +278,7 @@ export default function Home() {
               </span>
               <span className="inline-flex items-center gap-1.5">
                 <CheckCircle2 className="w-3 h-3 text-brand-600" />
-                MoMo settlements
+                MoMo settlements · T+1
               </span>
             </div>
           </div>
@@ -319,10 +312,6 @@ export default function Home() {
 
       {/* ============================================================
           COMMISSION LADDER
-          Not a "card stack" — a single flat row of tiles. The Free
-          tile is subtly red (highest commission = highest cost to the
-          seller) and the Yearly tile is subtly brand-tinted (lowest
-          commission = best value). The ladder reads visually.
           ============================================================ */}
       <section className="border-b border-line-subtle bg-ink-900 text-white">
         <div className="max-w-6xl xl:max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-7 md:py-9 xl:py-12">
@@ -371,9 +360,6 @@ export default function Home() {
 
       {/* ============================================================
           STATS
-          A horizontal band with dividers — not 4 floating numbers.
-          The dividers make it feel like a single editorial strip, not
-          a template's "stats section".
           ============================================================ */}
       <section
         ref={statsReveal}
@@ -430,7 +416,6 @@ export default function Home() {
 
       {/* ============================================================
           SELLER SPOTLIGHT
-          Left-aligned header. Asymmetric grid.
           ============================================================ */}
       <section
         ref={spotlightReveal}
@@ -464,8 +449,6 @@ export default function Home() {
 
       {/* ============================================================
           AMBASSADOR PROGRAM
-          Dark card, squared corners (rounded-md not rounded-2xl) so
-          it feels like a "product surface" not a marketing splash.
           ============================================================ */}
       <section
         ref={ambassadorReveal}
@@ -487,7 +470,8 @@ export default function Home() {
                 Ghana, you can earn{" "}
                 <strong className="text-ink-900">half of every Emco plan</strong>{" "}
                 your followers buy with your code. No upfront cost, no quotas.
-                Just your influence, paid fairly.
+                Just your influence, paid fairly — and paid out on the next
+                working day (T+1) via Paystack.
               </p>
 
               <div className="grid sm:grid-cols-2 gap-2 mb-5">
@@ -605,8 +589,9 @@ export default function Home() {
                   ))}
                 </div>
                 <div className="mt-3.5 rounded-sm bg-white/[0.06] px-2.5 py-1.5 text-[10.5px] leading-relaxed text-white/70">
-                  Paid straight to your MoMo within 24 hours of a withdrawal.
-                  Any time, any amount above GHS 20.
+                  Paid straight to your MoMo via Paystack on the next working
+                  day — T+1, weekends and public holidays excluded. Withdraw
+                  anytime above GHS 20.
                 </div>
               </div>
             </div>
@@ -616,9 +601,6 @@ export default function Home() {
 
       {/* ============================================================
           FEATURES
-          Squared cards, no hover "bounce", no icon-in-rounded-square.
-          Just a subtle icon top-left and text. Reads as documentation,
-          not as a marketing surface.
           ============================================================ */}
       <section
         ref={featuresReveal}
@@ -662,8 +644,6 @@ export default function Home() {
 
       {/* ============================================================
           PRICING
-          Left-aligned heading (not centred). 2xl:grid-cols-5 only —
-          never squeezes 5 cards into 1280px.
           ============================================================ */}
       <section
         ref={pricingReveal}
@@ -837,8 +817,6 @@ export default function Home() {
 
       {/* ============================================================
           TRUST
-          The receipt is squared, tinted, and left-aligned like a real
-          receipt — not a rounded card floating in a centred section.
           ============================================================ */}
       <section
         ref={trustReveal}
@@ -855,7 +833,9 @@ export default function Home() {
               </h2>
               <p className="text-[13px] sm:text-sm xl:text-[15px] text-ink-500 mb-4 leading-relaxed">
                 Emco never holds your funds. Every sale settles straight to the
-                MoMo number you provide when you register. We take a small
+                MoMo number you provide when you register. Paystack, our
+                payment partner, moves the money on the next working day —
+                T+1, weekends and public holidays excluded. We take a small
                 commission per sale — 5% on Free, and as low as{" "}
                 <strong className="text-ink-900">1% on Yearly</strong> as you
                 grow.
@@ -864,7 +844,7 @@ export default function Home() {
                 {[
                   "Accept MTN MoMo, Telecel Cash, AirtelTigo, and card",
                   "Money lands in your account, not ours",
-                  "Settlements on the standard Ghana schedule",
+                  "Paystack settles on the next working day (T+1)",
                   "No hidden fees, no surprises — ever",
                 ].map((t) => (
                   <div key={t} className="flex items-start gap-2">
@@ -998,9 +978,6 @@ export default function Home() {
 
       {/* ============================================================
           FINAL CTA
-          This is the ONLY centred section on the page. Centring here
-          is a deliberate "full stop" — a period at the end of the
-          sentence. If everything is centred, nothing stands out.
           ============================================================ */}
       <section className="relative overflow-hidden bg-ink-900 text-white">
         <div className="absolute inset-0 opacity-15">
@@ -1016,7 +993,8 @@ export default function Home() {
           </h2>
           <p className="text-[13px] sm:text-sm xl:text-[15px] text-white/70 mb-5 md:mb-6 max-w-lg mx-auto leading-relaxed">
             Give them a real store to find. No card needed, no setup fee, and
-            you keep the lion's share of every sale — up to 99% on Yearly.
+            you keep the lion's share of every sale — up to 99% on Yearly,
+            settled to your MoMo on the next working day (T+1).
           </p>
           <div className="flex flex-col sm:flex-row gap-2 justify-center">
             <Link
@@ -1035,7 +1013,7 @@ export default function Home() {
           </div>
           <p className="text-[10.5px] xl:text-[11px] text-white/40 mt-4">
             Free forever · Paid plans from GHS 1/day · 50% plan revenue share
-            for ambassadors
+            for ambassadors · Paystack settles next working day (T+1)
           </p>
         </div>
       </section>

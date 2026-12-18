@@ -41,12 +41,14 @@ import Payouts from "./pages/seller/Payouts";
 import PaymentHistory from "./pages/seller/PaymentHistory";
 import AccountSettings from "./pages/seller/AccountSettings";
 import SellerReferrals from "./pages/seller/Referrals";
+import SellerTestimonials from "./pages/seller/Testimonials";
 
 import AmbassadorDashboard from "./pages/ambassador/AmbassadorDashboard";
 import AmbassadorReferees from "./pages/ambassador/AmbassadorReferees";
 import AmbassadorEarnings from "./pages/ambassador/AmbassadorEarnings";
 import AmbassadorWithdrawals from "./pages/ambassador/AmbassadorWithdrawals";
 import AmbassadorPayoutSettings from "./pages/ambassador/AmbassadorPayoutSettings";
+import AmbassadorTestimonials from "./pages/ambassador/AmbassadorTestimonials";
 
 import AdminDashboard from "./pages/admin/Dashboard";
 import AdminSellers from "./pages/admin/Sellers";
@@ -58,6 +60,7 @@ import AdminStorePreview from "./pages/admin/StorePreview";
 import AdminPayouts from "./pages/admin/AdminPayouts";
 import AdminReferrals from "./pages/admin/AdminReferrals";
 import AdminAmbassadors from "./pages/admin/AdminAmbassadors";
+import AdminTestimonials from "./pages/admin/AdminTestimonials";
 
 import BuyerStorePage from "./pages/buyer/StorePage";
 import Checkout from "./pages/buyer/Checkout";
@@ -279,6 +282,10 @@ export default function App() {
           element={<ProtectedRoute role="seller"><SellerLayout><SellerReferrals /></SellerLayout></ProtectedRoute>}
         />
         <Route
+          path="/seller/testimonials"
+          element={<ProtectedRoute role="seller"><SellerLayout><SellerTestimonials /></SellerLayout></ProtectedRoute>}
+        />
+        <Route
           path="/seller/settings"
           element={<ProtectedRoute role="seller"><SellerLayout><AccountSettings /></SellerLayout></ProtectedRoute>}
         />
@@ -320,6 +327,16 @@ export default function App() {
             <ProtectedRoute role="ambassador">
               <AmbassadorLayout>
                 <AmbassadorWithdrawals />
+              </AmbassadorLayout>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/ambassador/dashboard/testimonials"
+          element={
+            <ProtectedRoute role="ambassador">
+              <AmbassadorLayout>
+                <AmbassadorTestimonials />
               </AmbassadorLayout>
             </ProtectedRoute>
           }
@@ -370,6 +387,10 @@ export default function App() {
         <Route
           path="/admin/ambassadors"
           element={<ProtectedRoute role="admin"><AdminLayout><AdminAmbassadors /></AdminLayout></ProtectedRoute>}
+        />
+        <Route
+          path="/admin/testimonials"
+          element={<ProtectedRoute role="admin"><AdminLayout><AdminTestimonials /></AdminLayout></ProtectedRoute>}
         />
         <Route
           path="/admin/settings"

@@ -1,3 +1,4 @@
+// src/components/layout/AdminLayout.jsx
 import { useEffect, useState } from "react";
 import { NavLink, Link, useNavigate } from "react-router-dom";
 import {
@@ -14,22 +15,28 @@ import {
   X,
   Wallet,
   Gift,
-  BadgeCheck,        // ← new
+  BadgeCheck,
+  MessageSquareQuote,
 } from "lucide-react";
-import { currentUser, logout, adminPendingStoreCount } from "../../lib/store";
+import {
+  currentUser,
+  logout,
+  adminPendingStoreCount,
+  adminPendingTestimonialCount,
+} from "../../lib/store";
 
 const nav = [
   { to: "/admin", label: "Overview", icon: LayoutDashboard, end: true },
-  { to: "/admin/stores", label: "Store Approvals", icon: Store, badge: true },
+  { to: "/admin/stores", label: "Store Approvals", icon: Store, badge: "stores" },
   { to: "/admin/sellers", label: "Sellers", icon: Users },
   { to: "/admin/orders", label: "Orders", icon: Package },
   { to: "/admin/payouts", label: "Payouts", icon: Wallet },
   { to: "/admin/commissions", label: "Commissions", icon: DollarSign },
-  { to: "/admin/referrals", label: "Referrals", icon: Gift }, // ← new
+  { to: "/admin/referrals", label: "Referrals", icon: Gift },
   { to: "/admin/ambassadors", label: "Ambassadors", icon: BadgeCheck },
+  { to: "/admin/testimonials", label: "Testimonials", icon: MessageSquareQuote, badge: "testimonials" },
   { to: "/admin/settings", label: "Settings", icon: Settings },
 ];
-
 
 export default function AdminLayout({ children }) {
   const navigate = useNavigate();
@@ -38,6 +45,7 @@ export default function AdminLayout({ children }) {
   const [booting, setBooting] = useState(true);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [pendingCount, setPendingCount] = useState(0);
+  const [pendingTestimonials, setPendingTestimonials] = useState(0);
 
   useEffect(() => {
     let alive = true;
@@ -62,9 +70,16 @@ export default function AdminLayout({ children }) {
     let alive = true;
     const tick = async () => {
       try {
-        const c = await adminPendingStoreCount();
-        if (alive) setPendingCount(c);
-      } catch { /* ignore */ }
+        const [stores, testimonials] = await Promise.all([
+          adminPendingStoreCount().catch(() => 0),
+          adminPendingTestimonialCount().catch(() => 0),
+        ]);
+        if (!alive) return;
+        setPendingCount(Number(stores) || 0);
+        setPendingTestimonials(Number(testimonials) || 0);
+      } catch {
+        /* ignore */
+      }
     };
     tick();
     const id = setInterval(tick, 30_000);
@@ -77,6 +92,12 @@ export default function AdminLayout({ children }) {
   function doLogout() {
     logout();
     navigate("/");
+  }
+
+  function badgeValue(kind) {
+    if (kind === "stores") return pendingCount;
+    if (kind === "testimonials") return pendingTestimonials;
+    return 0;
   }
 
   const sidebarContent = (
@@ -117,29 +138,32 @@ export default function AdminLayout({ children }) {
       </div>
 
       <nav className="flex-1 overflow-y-auto px-2 py-3 space-y-0.5">
-        {nav.map(({ to, label, icon: Icon, end, badge }) => (
-          <NavLink
-            key={to}
-            to={to}
-            end={end}
-            onClick={() => setMobileOpen(false)}
-            className={({ isActive }) =>
-              `flex items-center gap-2.5 h-10 px-3 rounded-md text-sm transition ${
-                isActive
-                  ? "bg-white/10 text-white font-medium"
-                  : "text-white/70 hover:bg-white/5 hover:text-white"
-              }`
-            }
-          >
-            <Icon className="w-4 h-4 flex-shrink-0" />
-            <span className="truncate flex-1">{label}</span>
-            {badge && pendingCount > 0 && (
-              <span className="text-[10px] font-semibold bg-amber-400 text-ink-900 rounded-full px-1.5 py-0.5 leading-none">
-                {pendingCount}
-              </span>
-            )}
-          </NavLink>
-        ))}
+        {nav.map(({ to, label, icon: Icon, end, badge }) => {
+          const count = badge ? badgeValue(badge) : 0;
+          return (
+            <NavLink
+              key={to}
+              to={to}
+              end={end}
+              onClick={() => setMobileOpen(false)}
+              className={({ isActive }) =>
+                `flex items-center gap-2.5 h-10 px-3 rounded-md text-sm transition ${
+                  isActive
+                    ? "bg-white/10 text-white font-medium"
+                    : "text-white/70 hover:bg-white/5 hover:text-white"
+                }`
+              }
+            >
+              <Icon className="w-4 h-4 flex-shrink-0" />
+              <span className="truncate flex-1">{label}</span>
+              {badge && count > 0 && (
+                <span className="text-[10px] font-semibold bg-amber-400 text-ink-900 rounded-full px-1.5 py-0.5 leading-none">
+                  {count}
+                </span>
+              )}
+            </NavLink>
+          );
+        })}
       </nav>
 
       <div className="px-3 py-3 border-t border-white/10 flex-shrink-0">

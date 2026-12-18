@@ -953,6 +953,56 @@ export const api = {
   },
 
     /* ----------------------------------------------------------------
+     TESTIMONIALS
+     ---------------------------------------------------------------- */
+
+  // Public — approved testimonials for the homepage
+  listPublicTestimonials: (limit = 20) =>
+    request(`/testimonials/public?limit=${limit}`, { auth: false }),
+
+  // Author's own testimonial (any status)
+  myTestimonial: () => request("/testimonials/mine"),
+
+  // Create a new testimonial (pending until admin approves)
+  submitTestimonial: (payload) =>
+    request("/testimonials", { method: "POST", body: payload }),
+
+  // Edit the author's testimonial — resets to pending when the text changes
+  updateMyTestimonial: (payload) =>
+    request("/testimonials/mine", { method: "PUT", body: payload }),
+
+  // Withdraw the author's testimonial
+  deleteMyTestimonial: () =>
+    request("/testimonials/mine", { method: "DELETE" }),
+
+  // Admin — list + counts
+  adminListTestimonials: (params = {}) => {
+    const q = qs(params);
+    return request(`/testimonials/admin/list${q ? `?${q}` : ""}`);
+  },
+  adminPendingTestimonialCount: () =>
+    request("/testimonials/admin/pending-count"),
+  adminGetTestimonial: (id) =>
+    request(`/testimonials/admin/${id}`),
+  adminApproveTestimonial: (id, payload = {}) =>
+    request(`/testimonials/admin/${id}/approve`, {
+      method: "POST",
+      body: payload,
+    }),
+  adminRejectTestimonial: (id, reason = "") =>
+    request(`/testimonials/admin/${id}/reject`, {
+      method: "POST",
+      body: { reason },
+    }),
+  adminResetTestimonial: (id) =>
+    request(`/testimonials/admin/${id}/reset`, { method: "POST" }),
+  adminSetTestimonialFeaturedOrder: (id, featuredOrder) =>
+    request(`/testimonials/admin/${id}/featured-order`, {
+      method: "PATCH",
+      body: { featuredOrder },
+    }),
+
+    /* ----------------------------------------------------------------
      AMBASSADOR
      ---------------------------------------------------------------- */
 

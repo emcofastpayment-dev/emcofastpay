@@ -1565,3 +1565,104 @@ export async function adminRejectAmbassador(id, reason = "") {
 export async function adminRevertAmbassador(id, note = "") {
   return api.adminRevertAmbassador(id, note);
 }
+
+/* ----------------------------------------------------------------
+   TESTIMONIALS
+   ---------------------------------------------------------------- */
+
+let _publicTestimonialsCache = null;
+let _publicTestimonialsAt = 0;
+const PUBLIC_TESTIMONIALS_TTL_MS = 60_000;
+
+export function invalidatePublicTestimonialsCache() {
+  _publicTestimonialsCache = null;
+  _publicTestimonialsAt = 0;
+}
+
+export async function listPublicTestimonials(limit = 20) {
+  const now = Date.now();
+  if (
+    _publicTestimonialsCache &&
+    now - _publicTestimonialsAt < PUBLIC_TESTIMONIALS_TTL_MS &&
+    limit === 20
+  ) {
+    return _publicTestimonialsCache;
+  }
+  const res = await api.listPublicTestimonials(limit);
+  const rows = Array.isArray(res?.testimonials) ? res.testimonials : [];
+  if (limit === 20) {
+    _publicTestimonialsCache = rows;
+    _publicTestimonialsAt = now;
+  }
+  return rows;
+}
+
+export async function getMyTestimonial() {
+  const res = await api.myTestimonial();
+  return res?.testimonial || null;
+}
+
+export async function submitTestimonial(payload) {
+  const res = await api.submitTestimonial(payload);
+  invalidatePublicTestimonialsCache();
+  return res;
+}
+
+export async function updateMyTestimonial(payload) {
+  const res = await api.updateMyTestimonial(payload);
+  invalidatePublicTestimonialsCache();
+  return res;
+}
+
+export async function deleteMyTestimonial() {
+  const res = await api.deleteMyTestimonial();
+  invalidatePublicTestimonialsCache();
+  return res;
+}
+
+/* Admin — testimonials */
+
+export async function adminListTestimonials(params = {}) {
+  const res = await api.adminListTestimonials(params);
+  return {
+    testimonials: Array.isArray(res?.testimonials) ? res.testimonials : [],
+    total: res?.total ?? 0,
+    page: res?.page ?? 1,
+    limit: res?.limit ?? 50,
+    counts: res?.counts || { pending: 0, approved: 0, rejected: 0 },
+  };
+}
+
+export async function adminPendingTestimonialCount() {
+  const res = await api.adminPendingTestimonialCount();
+  return Number(res?.count || 0);
+}
+
+export async function adminGetTestimonial(id) {
+  const res = await api.adminGetTestimonial(id);
+  return res?.testimonial || null;
+}
+
+export async function adminApproveTestimonial(id, payload = {}) {
+  const res = await api.adminApproveTestimonial(id, payload);
+  invalidatePublicTestimonialsCache();
+  return res;
+}
+
+export async function adminRejectTestimonial(id, reason = "") {
+  const res = await api.adminRejectTestimonial(id, reason);
+  invalidatePublicTestimonialsCache();
+  return res;
+}
+
+export async function adminResetTestimonial(id) {
+  const res = await api.adminResetTestimonial(id);
+  invalidatePublicTestimonialsCache();
+  return res;
+}
+
+export async function adminSetTestimonialFeaturedOrder(id, featuredOrder) {
+  const res = await api.adminSetTestimonialFeaturedOrder(id, featuredOrder);
+  invalidatePublicTestimonialsCache();
+  return res;
+}

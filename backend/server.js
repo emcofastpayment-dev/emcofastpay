@@ -19,6 +19,7 @@ import sellerRoutes from "./routes/seller.js";
 import referralRoutes from "./routes/referrals.js";
 import { sweepScheduledReferralPayouts } from "./lib/referrals.js";
 import ambassadorRoutes from "./routes/ambassador.js";
+import testimonialsRouter from "./routes/testimonials.js";
 
 const app = express();
 const server = http.createServer(app);
@@ -131,6 +132,7 @@ app.use("/api/seller", sellerRoutes);
 // those are guarded by `adminOnly` inside routes/referrals.js.
 app.use("/api/referrals", referralRoutes);
 app.use("/api/ambassador", ambassadorRoutes);
+app.use("/api/testimonials", testimonialsRouter);
 
 /* ---------------------------------------------------------------
    Health
