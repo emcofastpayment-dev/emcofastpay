@@ -17,6 +17,7 @@ import {
   Gift,
   BadgeCheck,
   MessageSquareQuote,
+  MessagesSquare,
 } from "lucide-react";
 import {
   currentUser,
@@ -30,6 +31,7 @@ const nav = [
   { to: "/admin/stores", label: "Store Approvals", icon: Store, badge: "stores" },
   { to: "/admin/sellers", label: "Sellers", icon: Users },
   { to: "/admin/orders", label: "Orders", icon: Package },
+  { to: "/admin/chat", label: "Live chat", icon: MessagesSquare },
   { to: "/admin/payouts", label: "Payouts", icon: Wallet },
   { to: "/admin/commissions", label: "Commissions", icon: DollarSign },
   { to: "/admin/referrals", label: "Referrals", icon: Gift },

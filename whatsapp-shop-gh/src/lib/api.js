@@ -223,6 +223,25 @@ function qs(params = {}) {
 }
 
 export const api = {
+  /* ----------------------------------------------------------------
+     GENERIC SHORTHANDS
+
+     Used by chatStore.js and any future helper that wants to hit an
+     arbitrary path. The named endpoints below still use `request()`
+     directly — these exist so small features can call /api/<anything>
+     without adding a dedicated method every time.
+     ---------------------------------------------------------------- */
+  post: (path, body, opts = {}) =>
+    request(path, { method: "POST", body, ...opts }),
+  put: (path, body, opts = {}) =>
+    request(path, { method: "PUT", body, ...opts }),
+  patch: (path, body, opts = {}) =>
+    request(path, { method: "PATCH", body, ...opts }),
+  del: (path, opts = {}) =>
+    request(path, { method: "DELETE", ...opts }),
+  get: (path, opts = {}) =>
+    request(path, { method: "GET", ...opts }),
+
   /* AUTH */
   register: (payload) =>
     request("/auth/register", { method: "POST", body: payload, auth: false }),
@@ -314,6 +333,49 @@ export const api = {
     fd.append("file", file);
     return request("/uploads/image", { method: "POST", body: fd });
   },
+
+  /* ----------------------------------------------------------------
+     LIVE CHAT — HTTP endpoints only.
+
+     Real-time send + reactions go through Socket.IO (see
+     lib/socket.js and the chat:* events in backend/socket.js). These
+     three HTTP endpoints handle the non-realtime bits:
+       - starting / resuming a conversation
+       - uploading a file to attach to a message
+       - the admin list + message history
+     ---------------------------------------------------------------- */
+
+  // Visitor starts or resumes a conversation.
+  // Body: { visitorId, name, email, phone }
+  // Returns { conversation, messages }.
+  startChatConversation: (payload) =>
+    request("/chat/conversations", {
+      method: "POST",
+      body: payload,
+      auth: false,
+    }),
+
+  // Visitor uploads a file (image, video, audio, PDF, doc, txt).
+  // multipart/form-data — field name "file".
+  // Returns { url, name, type, size }.
+  uploadChatFile: (file) => {
+    if (!file) {
+      const err = new Error("uploadChatFile: no file provided");
+      err.status = 0;
+      return Promise.reject(err);
+    }
+    const fd = new FormData();
+    fd.append("file", file);
+    return request("/chat/upload", { method: "POST", body: fd, auth: false });
+  },
+
+  // Admin — list open conversations (newest activity first).
+  adminChatConversations: (limit = 50) =>
+    request(`/chat/admin/conversations?limit=${limit}`),
+
+  // Admin — full message history for one conversation.
+  adminChatMessages: (conversationId) =>
+    request(`/chat/admin/conversations/${conversationId}/messages`),
 
   /* ----------------------------------------------------------------
      ORDERS
@@ -896,7 +958,7 @@ export const api = {
    * should call adminListReferralRows directly and group client-side,
    * or use a dedicated endpoint if you add one later.
    */
-    adminListReferrals: async (params = {}) => {
+  adminListReferrals: async (params = {}) => {
     const q = qs(params);
     const res = await request(`/admin/referrals${q ? `?${q}` : ""}`);
 
@@ -952,7 +1014,7 @@ export const api = {
     };
   },
 
-    /* ----------------------------------------------------------------
+  /* ----------------------------------------------------------------
      TESTIMONIALS
      ---------------------------------------------------------------- */
 
@@ -1002,7 +1064,7 @@ export const api = {
       body: { featuredOrder },
     }),
 
-    /* ----------------------------------------------------------------
+  /* ----------------------------------------------------------------
      AMBASSADOR
      ---------------------------------------------------------------- */
 
@@ -1044,7 +1106,7 @@ export const api = {
   ambassadorPayoutBalance: () =>
     request("/ambassador/me/payout/balance"),
   ambassadorAnalytics: (days = 30) =>
-  request(`/ambassador/me/analytics?days=${days}`),
+    request(`/ambassador/me/analytics?days=${days}`),
 
   // Admin ambassador management
   adminListAmbassadors: (params = {}) => {

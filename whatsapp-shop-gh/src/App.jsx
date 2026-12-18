@@ -7,6 +7,7 @@ import SellerLayout from "./components/layout/SellerLayout";
 import AdminLayout from "./components/layout/AdminLayout";
 import AmbassadorLayout from "./components/layout/AmbassadorLayout";
 import ProtectedRoute from "./components/layout/ProtectedRoute";
+import ChatLauncher from "./components/chat/ChatLauncher";
 
 import Home from "./pages/marketing/Home";
 import Pricing from "./pages/marketing/Pricing";
@@ -73,6 +74,7 @@ import MarketplaceProduct from "./pages/buyer/MarketplaceProduct";
 import { ensureAdmin } from "./lib/store";
 import { connectSocket, disconnectSocket } from "./lib/socket";
 import ResetPassword from "./pages/auth/ResetPassword";
+import AdminChat from "./pages/admin/AdminChat";
 
 function ScrollToTop() {
   const { pathname } = useLocation();
@@ -373,6 +375,10 @@ export default function App() {
           element={<ProtectedRoute role="admin"><AdminLayout><AdminOrders /></AdminLayout></ProtectedRoute>}
         />
         <Route
+  path="/admin/chat"
+  element={<ProtectedRoute role="admin"><AdminLayout><AdminChat /></AdminLayout></ProtectedRoute>}
+/>
+        <Route
           path="/admin/payouts"
           element={<ProtectedRoute role="admin"><AdminLayout><AdminPayouts /></AdminLayout></ProtectedRoute>}
         />
@@ -399,6 +405,9 @@ export default function App() {
 
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
+
+      {/* Floating chat — mounted globally so it's available on every page. */}
+      <ChatLauncher />
     </>
   );
 }

@@ -6,6 +6,7 @@ import helmet from "helmet";
 import morgan from "morgan";
 import rateLimit from "express-rate-limit";
 import http from "http";
+import path from "path";
 import mongoose from "mongoose";
 import { connectDB } from "./config/db.js";
 import { initSocket } from "./socket.js";
@@ -20,6 +21,7 @@ import referralRoutes from "./routes/referrals.js";
 import { sweepScheduledReferralPayouts } from "./lib/referrals.js";
 import ambassadorRoutes from "./routes/ambassador.js";
 import testimonialsRouter from "./routes/testimonials.js";
+import chatRouter from "./routes/chat.js";
 
 const app = express();
 const server = http.createServer(app);
@@ -84,6 +86,20 @@ app.use(
 app.use(express.json({ limit: "2mb" }));
 app.use(express.urlencoded({ extended: true, limit: "2mb" }));
 
+/* ---------------------------------------------------------------
+   Static uploads — chat attachments live under /uploads/chat/.
+   The /uploads router (routes/uploads.js) handles image uploads
+   for stores/products via a different path. Static is only for
+   reading files back — the write side happens in the routers.
+   --------------------------------------------------------------- */
+app.use(
+  "/uploads",
+  express.static(path.join(process.cwd(), "uploads"), {
+    fallthrough: true,
+    maxAge: "7d",
+  })
+);
+
 morgan.token("kind", (req) =>
   req.originalUrl.includes("/webhook") ? "webhook" : "api"
 );
@@ -134,6 +150,21 @@ app.use("/api/referrals", referralRoutes);
 app.use("/api/ambassador", ambassadorRoutes);
 app.use("/api/testimonials", testimonialsRouter);
 
+// Live chat — visitor endpoints + admin list/read. Real-time send
+// goes through socket.io (see socket.js handlers), so the HTTP
+// router only handles conversation creation, file upload, and
+// admin history reads.
+app.use(
+  "/api/chat",
+  rateLimit({
+    windowMs: 15 * 60 * 1000,
+    max: 120,
+    standardHeaders: true,
+    legacyHeaders: false,
+  }),
+  chatRouter
+);
+
 /* ---------------------------------------------------------------
    Health
    --------------------------------------------------------------- */
@@ -146,6 +177,7 @@ app.get("/api/health", (req, res) => {
     webhook: "mounted",
     referrals: "mounted",
     referralSweep: SWEEP_ENABLED ? "enabled" : "disabled",
+    chat: "mounted",
   });
 });
 
@@ -172,6 +204,9 @@ app.use((err, req, res, next) => {
   }
   if (err.message && err.message.startsWith("CORS:")) {
     return res.status(403).json({ message: "Origin not allowed." });
+  }
+  if (err.message && err.message.startsWith("Unsupported file type")) {
+    return res.status(415).json({ message: err.message });
   }
 
   res.status(err.status || err.statusCode || 500).json({
