@@ -241,6 +241,18 @@ export const api = {
       method: "PUT",
       body: { currentPassword, newPassword },
     }),
+  requestPasswordReset: (email) =>
+    request("/auth/forgot-password", {
+      method: "POST",
+      body: { email },
+      auth: false,
+    }),
+  resetPassword: (token, newPassword) =>
+    request("/auth/reset-password", {
+      method: "POST",
+      body: { token, newPassword },
+      auth: false,
+    }),
   deleteAccount: () => request("/auth/me", { method: "DELETE" }),
 
   /* STORES */

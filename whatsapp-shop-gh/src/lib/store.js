@@ -75,6 +75,19 @@ export async function changePassword(email, currentPassword, newPassword) {
   return api.changePassword(currentPassword, newPassword);
 }
 
+export async function requestPasswordReset(email) {
+  return api.requestPasswordReset(email);
+}
+
+export async function resetPassword(token, newPassword) {
+  const res = await api.resetPassword(token, newPassword);
+  if (res?.token) {
+    setToken(res.token);
+    if (res?.user) currentUserCache = res.user;
+  }
+  return res;
+}
+
 export async function deleteAccount() {
   await api.deleteAccount();
   logout();
@@ -91,6 +104,7 @@ export function isAutoRenewing(user) {
   if (user.plan === "free" || user.plan === "pending") return false;
   return user.autoRenew !== false;
 }
+
 
 /* MAPPERS */
 function uiProductToBackend(p) {

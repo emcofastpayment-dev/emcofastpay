@@ -21,6 +21,16 @@ const userSchema = new mongoose.Schema(
       default: "seller",
     },
 
+    /* ---- Password reset ----
+       passwordResetToken      — SHA-256 hash of the raw token emailed to
+                                 the user. The raw token is never stored.
+       passwordResetExpiresAt  — when the token stops being valid.
+       Both are cleared automatically by the pre-save hook whenever the
+       password is modified (reset OR change-password from Settings).
+    */
+    passwordResetToken: { type: String, default: "" },
+    passwordResetExpiresAt: { type: Date, default: null },
+
     // Onboarding / business info
     businessName: { type: String, default: "" },
     category: { type: String, default: "" },
@@ -220,11 +230,19 @@ const userSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-/* Hash password before save. Mongoose 9 async hook — no next(). */
+/* Hash password before save. Mongoose 9 async hook — no next().
+   Also clears any pending password-reset token whenever the password
+   is modified — that way a reset link can't be reused after the user
+   sets a new password, and a password change from Settings invalidates
+   any outstanding reset links. */
 userSchema.pre("save", async function () {
   if (!this.isModified("password")) return;
   const salt = await bcrypt.genSalt(10);
   this.password = await bcrypt.hash(this.password, salt);
+  if (!this.isNew) {
+    this.passwordResetToken = "";
+    this.passwordResetExpiresAt = null;
+  }
 });
 
 userSchema.methods.matchPassword = function (entered) {
@@ -234,6 +252,8 @@ userSchema.methods.matchPassword = function (entered) {
 userSchema.methods.toSafeJSON = function () {
   const obj = this.toObject();
   delete obj.password;
+  delete obj.passwordResetToken;
+  delete obj.passwordResetExpiresAt;
   return obj;
 };
 

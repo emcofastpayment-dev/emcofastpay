@@ -69,6 +69,7 @@ import MarketplaceProduct from "./pages/buyer/MarketplaceProduct";
 
 import { ensureAdmin } from "./lib/store";
 import { connectSocket, disconnectSocket } from "./lib/socket";
+import ResetPassword from "./pages/auth/ResetPassword";
 
 function ScrollToTop() {
   const { pathname } = useLocation();
@@ -235,6 +236,7 @@ export default function App() {
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<RegisterSeller />} />
         <Route path="/forgot-password" element={<ForgotPassword />} />
+        <Route path="/reset-password" element={<ResetPassword />} />
 
         <Route
           path="/seller/onboarding"

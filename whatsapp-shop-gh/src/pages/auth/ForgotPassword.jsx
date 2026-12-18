@@ -1,7 +1,8 @@
 // src/pages/auth/ForgotPassword.jsx
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowLeft, Check, AlertCircle, ArrowUpRight } from "lucide-react";
+import { ArrowLeft, Check, AlertCircle, ArrowUpRight, Loader2 } from "lucide-react";
+import { requestPasswordReset } from "../../lib/store";
 import { BRAND } from "../../lib/brand";
 
 const inputBase =
@@ -11,26 +12,35 @@ export default function ForgotPassword() {
   const [sent, setSent] = useState(false);
   const [email, setEmail] = useState("");
   const [error, setError] = useState("");
+  const [sending, setSending] = useState(false);
 
-  function submit(e) {
+  async function submit(e) {
     e.preventDefault();
     if (!email.includes("@") || !email.includes(".")) {
       setError("Please enter a valid email address.");
       return;
     }
     setError("");
-    setSent(true);
+    setSending(true);
+    try {
+      await requestPasswordReset(email.trim());
+      setSent(true);
+    } catch (err) {
+      // Even on network errors, show the generic success screen —
+      // the endpoint is intentionally opaque for account enumeration
+      // protection. The user can retry if they really need to.
+      console.warn("[forgot-password]", err?.message || err);
+      setSent(true);
+    } finally {
+      setSending(false);
+    }
   }
 
   return (
     <div className="min-h-[100dvh] w-full bg-white text-ink-900">
       <div className="grid min-h-[100dvh] w-full lg:grid-cols-[1fr_0.85fr] overflow-hidden">
-        {/* ==========================================================
-            LEFT — form
-            ========================================================== */}
         <div className="flex flex-col px-5 py-6 sm:px-8 sm:py-8 md:px-12 lg:px-16 xl:px-24">
           <div className="w-full max-w-sm mx-auto lg:mx-0 flex flex-col flex-1">
-            {/* Brand */}
             <Link
               to="/"
               className="inline-flex items-center gap-2 mb-6 self-start"
@@ -48,7 +58,6 @@ export default function ForgotPassword() {
 
             {sent ? (
               <>
-                {/* Confirmation state */}
                 <div className="pt-1">
                   <div className="grid h-10 w-10 place-items-center rounded-md bg-brand-50 text-brand-600">
                     <Check className="h-4 w-4" />
@@ -61,9 +70,7 @@ export default function ForgotPassword() {
                   </h1>
                   <p className="mt-1.5 text-[13px] text-ink-500 leading-relaxed">
                     If{" "}
-                    <strong className="text-ink-900 font-medium">
-                      {email}
-                    </strong>{" "}
+                    <strong className="text-ink-900 font-medium">{email}</strong>{" "}
                     is registered with {BRAND.name}, you'll receive a password
                     reset link in the next minute or two.
                   </p>
@@ -90,7 +97,6 @@ export default function ForgotPassword() {
               </>
             ) : (
               <>
-                {/* Prompt state */}
                 <div className="mb-5">
                   <p className="text-[10.5px] font-medium uppercase tracking-wider text-brand-600 mb-1.5">
                     Password reset
@@ -133,14 +139,23 @@ export default function ForgotPassword() {
                       onChange={(e) => setEmail(e.target.value)}
                       placeholder="you@example.com"
                       className={inputBase}
+                      disabled={sending}
                     />
                   </div>
 
                   <button
                     type="submit"
-                    className="w-full h-10 rounded-md bg-ink-900 text-[13px] font-semibold text-white transition hover:bg-ink-800"
+                    disabled={sending}
+                    className="w-full h-10 rounded-md bg-ink-900 text-[13px] font-semibold text-white transition hover:bg-ink-800 disabled:opacity-70 inline-flex items-center justify-center gap-2"
                   >
-                    Send reset link
+                    {sending ? (
+                      <>
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                        Sending link…
+                      </>
+                    ) : (
+                      "Send reset link"
+                    )}
                   </button>
                 </form>
 
@@ -167,7 +182,6 @@ export default function ForgotPassword() {
               </>
             )}
 
-            {/* Footer micro-nav */}
             <div className="mt-auto pt-6 flex flex-wrap items-center gap-x-4 gap-y-2 text-[11px] text-ink-400">
               <Link to="/" className="hover:text-ink-700 hover:underline">
                 Home
@@ -194,11 +208,6 @@ export default function ForgotPassword() {
           </div>
         </div>
 
-        {/* ==========================================================
-            RIGHT — type-only dark panel, same pattern as Login /
-            RegisterSeller / RegisterAmbassador. No photo, no glass
-            card, no pill badge.
-            ========================================================== */}
         <aside className="relative hidden lg:flex flex-col justify-between bg-ink-900 text-white overflow-hidden">
           <div className="absolute inset-0 opacity-15 pointer-events-none">
             <div className="absolute -top-40 -right-32 w-[420px] h-[420px] rounded-full bg-emerald-500 blur-[130px]" />

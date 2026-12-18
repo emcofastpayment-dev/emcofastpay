@@ -1,13 +1,18 @@
 // backend/routes/auth.js
 import express from "express";
+import crypto from "crypto";
 import User from "../models/User.js";
 import Store from "../models/Store.js";
 import Order from "../models/Order.js";
 import { signToken } from "../utils/token.js";
 import { protect } from "../middleware/auth.js";
 import { createReferral, ensureReferralCode } from "../lib/referrals.js";
+import { sendPasswordResetEmail } from "../lib/mailer.js";
 
 const router = express.Router();
+
+const RESET_TOKEN_TTL_MS = 30 * 60 * 1000; // 30 minutes
+const RESET_TOKEN_BYTES = 32;
 
 /* ---------------------------------------------------------------
    Small helper: get the authenticated user's id, or null.
@@ -313,6 +318,116 @@ router.put("/change-password", protect, async (req, res) => {
   } catch (err) {
     console.error("Change password error:", err);
     res.status(500).json({ message: err.message || "Change password failed" });
+  }
+});
+
+/* -------------------- FORGOT PASSWORD --------------------
+   POST /api/auth/forgot-password
+   Body: { email }
+
+   Always responds 200 with the same message so an attacker can't
+   enumerate registered accounts. If the email belongs to an active
+   user, we create a 30-minute reset token, store its SHA-256 hash
+   on the user, and email the raw link via EmailJS.
+   ---------------------------------------------------------- */
+router.post("/forgot-password", async (req, res) => {
+  const GENERIC_MESSAGE =
+    "If that email is registered, you'll receive a reset link in the next minute or two.";
+
+  try {
+    const email = String(req.body?.email || "").toLowerCase().trim();
+    if (!email || !email.includes("@")) {
+      return res.status(400).json({ message: "Valid email is required." });
+    }
+
+    const user = await User.findOne({ email });
+    if (user && !user.isBlocked) {
+      const rawToken = crypto.randomBytes(RESET_TOKEN_BYTES).toString("hex");
+      const hashed = crypto
+        .createHash("sha256")
+        .update(rawToken)
+        .digest("hex");
+
+      user.passwordResetToken = hashed;
+      user.passwordResetExpiresAt = new Date(Date.now() + RESET_TOKEN_TTL_MS);
+      await user.save();
+
+      // Fire the EmailJS call. On failure the mailer logs the reset
+      // link to Render's logs so you can still test the flow.
+      try {
+        const result = await sendPasswordResetEmail({
+          to: user.email,
+          fullName: user.fullName || "",
+          token: rawToken,
+        });
+        if (result?.fallback) {
+          console.warn(
+            "[auth/forgot-password] EmailJS not configured — link logged."
+          );
+        }
+      } catch (mailErr) {
+        console.warn(
+          "[auth/forgot-password] mail failed:",
+          mailErr.message
+        );
+      }
+    }
+
+    return res.json({ ok: true, message: GENERIC_MESSAGE });
+  } catch (err) {
+    console.error("[auth/forgot-password]", err.message);
+    // Even on internal error, keep the response opaque.
+    return res.json({ ok: true, message: GENERIC_MESSAGE });
+  }
+});
+
+/* -------------------- RESET PASSWORD --------------------
+   POST /api/auth/reset-password
+   Body: { token, newPassword }
+
+   Consumes the token (clears it after use), sets the new password,
+   and returns a fresh JWT so the user is logged in immediately.
+   ---------------------------------------------------------- */
+router.post("/reset-password", async (req, res) => {
+  try {
+    const { token, newPassword } = req.body || {};
+    if (!token || !newPassword) {
+      return res
+        .status(400)
+        .json({ message: "Token and new password are required." });
+    }
+    if (String(newPassword).length < 8) {
+      return res
+        .status(400)
+        .json({ message: "New password must be at least 8 characters." });
+    }
+
+    const hashed = crypto
+      .createHash("sha256")
+      .update(String(token))
+      .digest("hex");
+
+    const user = await User.findOne({
+      passwordResetToken: hashed,
+      passwordResetExpiresAt: { $gt: new Date() },
+    }).select("+password");
+
+    if (!user) {
+      return res
+        .status(400)
+        .json({ message: "This reset link is invalid or has expired." });
+    }
+
+    user.password = String(newPassword);
+    user.passwordResetToken = "";
+    user.passwordResetExpiresAt = null;
+    await user.save();
+
+    const jwt = signToken(user);
+    return res.json({ ok: true, token: jwt, user: user.toSafeJSON() });
+  } catch (err) {
+    console.error("[auth/reset-password]", err.message);
+    return res.status(500).json({ message: "Could not reset password." });
   }
 });
 
