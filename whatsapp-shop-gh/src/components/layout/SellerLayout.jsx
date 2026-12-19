@@ -398,7 +398,9 @@ export default function SellerLayout({ children }) {
               Account settings
             </Link>
             <a
-              href="https://wa.me/?text=Hi%20support%20I%20need%20help"
+              href={`https://wa.me/${BRAND.supportWhatsApp}?text=${encodeURIComponent(
+                "Hi Emco support — I need help with my store."
+              )}`}
               target="_blank"
               rel="noreferrer"
               className="w-full flex items-center gap-2 px-3 py-2 text-xs text-ink-700 hover:bg-surface-base"
@@ -407,7 +409,9 @@ export default function SellerLayout({ children }) {
               Chat with support
             </a>
             <a
-              href="https://wa.me/?text=Hi%20support%20I%20need%20help"
+              href={`https://wa.me/${BRAND.supportWhatsApp}?text=${encodeURIComponent(
+                "Hi Emco support — I need help with my store."
+              )}`}
               target="_blank"
               rel="noreferrer"
               className="w-full flex items-center gap-2 px-3 py-2 text-xs text-ink-700 hover:bg-surface-base border-t border-line-subtle"
