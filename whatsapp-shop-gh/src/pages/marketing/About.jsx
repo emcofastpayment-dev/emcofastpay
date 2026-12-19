@@ -11,6 +11,7 @@ import {
   TrendingUp,
   Heart,
   Quote,
+  Store,
 } from "lucide-react";
 import { FaWhatsapp } from "react-icons/fa";
 import { BRAND } from "../../lib/brand";
@@ -72,29 +73,45 @@ const SOLUTION_CHECKS = [
   "Funds settle straight to the seller's MoMo",
 ];
 
-/* Fallback images — only used when a real seller has no photo,
-   or when there aren't enough real sellers to fill a city tile. */
-const FALLBACK_CITY_IMAGES = {
-  Accra:
-    "https://images.unsplash.com/photo-1560250097-0b93528c311a?w=500&h=500&fit=crop&crop=faces",
-  Kumasi:
-    "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=500&h=500&fit=crop&crop=faces",
-  Takoradi:
-    "https://images.unsplash.com/photo-1531123897727-8f129e1688ce?w=500&h=500&fit=crop&crop=faces",
-  Tamale:
-    "https://images.unsplash.com/photo-1547425260-76bcadfb4f2c?w=500&h=500&fit=crop&crop=faces",
-};
-
 const FALLBACK_CITY_ORDER = ["Accra", "Kumasi", "Takoradi", "Tamale"];
 
-const FALLBACK_SOLUTION_IMAGE =
-  "https://images.unsplash.com/photo-1547425260-76bcadfb4f2c?w=800&h=1000&fit=crop&crop=faces";
+/* ----------------------------------------------------------------
+   StoreFallback — used when a real seller's image is missing.
+
+   Matches the pattern from SellerSpotlight.jsx on the homepage: a
+   neutral brand-tinted tile with a Store icon (and the seller's
+   initial below it). No external Unsplash dependency, no random
+   human faces standing in for real Ghanaian sellers.
+   ---------------------------------------------------------------- */
+function StoreFallback({ name, size = "large" }) {
+  const iconSize = size === "small" ? "w-5 h-5" : "w-7 h-7";
+  const circleSize = size === "small" ? "w-10 h-10" : "w-14 h-14";
+  const labelClass =
+    size === "small"
+      ? "text-[9.5px] font-medium uppercase tracking-wide text-ink-500"
+      : "text-[10.5px] font-medium uppercase tracking-wide text-ink-500";
+
+  return (
+    <div className="w-full h-full grid place-items-center bg-gradient-to-br from-brand-50 to-surface-sunken">
+      <div className="flex flex-col items-center gap-2">
+        <div
+          className={`${circleSize} rounded-full bg-white/80 grid place-items-center shadow-sm`}
+        >
+          <Store className={`${iconSize} text-brand-600`} />
+        </div>
+        <p className={labelClass}>
+          {name ? name.charAt(0).toUpperCase() : "Store"}
+        </p>
+      </div>
+    </div>
+  );
+}
 
 /* ----------------------------------------------------------------
    Map real stores → the CITIES shape. We show the top 4 cities by
    seller count (plus any fallback cities to keep the grid full at
    4 tiles). The image for each city is a real seller's avatar/cover
-   from that city when one exists, else a stock fallback.
+   from that city when one exists, else a StoreFallback tile.
    ---------------------------------------------------------------- */
 function buildCitiesFromStores(stores) {
   const byCity = new Map();
@@ -116,17 +133,13 @@ function buildCitiesFromStores(stores) {
     .map((c) => ({
       city: c.city,
       count: `${c.count} seller${c.count === 1 ? "" : "s"}`,
-      img:
-        c.image ||
-        FALLBACK_CITY_IMAGES[c.city] ||
-        FALLBACK_CITY_IMAGES.Accra,
+      img: c.image || null, // null → StoreFallback renders
       realCount: c.count,
     }));
 
-  // If fewer than 4 real cities, pad with the fallback tiles so the
-  // 4-column grid doesn't collapse — but mark the count as "—" and
-  // keep the fallback image, so we're never pretending fake sellers
-  // exist in a city that has none.
+  // If fewer than 4 real cities, pad with fallback tiles so the
+  // 4-column grid doesn't collapse — mark the count as "—" so we're
+  // never pretending fake sellers exist in a city that has none.
   const seen = new Set(realCities.map((c) => c.city));
   for (const city of FALLBACK_CITY_ORDER) {
     if (realCities.length >= 4) break;
@@ -134,7 +147,7 @@ function buildCitiesFromStores(stores) {
     realCities.push({
       city,
       count: "—",
-      img: FALLBACK_CITY_IMAGES[city],
+      img: null, // StoreFallback
       realCount: 0,
     });
     seen.add(city);
@@ -146,14 +159,14 @@ function buildCitiesFromStores(stores) {
 /* ----------------------------------------------------------------
    Pick one real verified seller for the "solution" image block,
    preferring ones with a cover/avatar and a real bio. Falls back
-   gracefully when the DB is empty.
+   gracefully when the DB is empty (solutionImage will be null and
+   the caller renders StoreFallback).
    ---------------------------------------------------------------- */
 function pickSolutionSeller(stores) {
   const list = (stores || []).filter(
     (s) => s && s.isPublic !== false && (s.cover || s.avatar)
   );
   if (!list.length) return null;
-  // Prefer verified, then ones with a bio.
   const sorted = [...list].sort((a, b) => {
     const v = Number(!!b.verified) - Number(!!a.verified);
     if (v !== 0) return v;
@@ -197,21 +210,22 @@ export default function About() {
     [stores]
   );
 
+  // solutionImage is null when there's no real seller with a cover/
+  // avatar — in that case the JSX renders <StoreFallback /> instead
+  // of an <img>.
   const solutionImage =
-    solutionSeller?.cover ||
-    solutionSeller?.avatar ||
-    FALLBACK_SOLUTION_IMAGE;
+    solutionSeller?.cover || solutionSeller?.avatar || null;
+
   const solutionCaption = solutionSeller
     ? `${solutionSeller.shopName || "Seller"} · ${
         solutionSeller.location || "Ghana"
       } · Zero fake payment screenshots.`
-    : "Zero fake payment screenshots.";
+    : "Every Emco store, built for real Ghanaian business.";
 
   return (
     <div className="bg-surface-base">
       {/* ============================================================
-          HERO — dark card, left-aligned, one glow, proof row.
-          Same shape as BecomeAmbassador's hero.
+          HERO
           ============================================================ */}
       <section className="relative overflow-hidden bg-ink-900 text-white">
         <div className="absolute inset-0 opacity-20 pointer-events-none">
@@ -259,7 +273,6 @@ export default function About() {
             </a>
           </div>
 
-          {/* Proof row — same pattern as Ambassador */}
           <div className="mt-7 flex flex-wrap items-center gap-x-5 gap-y-2 text-[11px] xl:text-xs text-white/70">
             {[
               "500+ sellers earning",
@@ -279,8 +292,7 @@ export default function About() {
       </section>
 
       {/* ============================================================
-          STATS — framed table, same pattern as the Ambassador earnings
-          table. Reads like real numbers, not cheerleading.
+          STATS
           ============================================================ */}
       <section className="border-b border-line-subtle bg-white">
         <div className="max-w-6xl xl:max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 md:py-16 xl:py-20">
@@ -322,7 +334,7 @@ export default function About() {
       </section>
 
       {/* ============================================================
-          THE PROBLEM — asymmetric grid with framed numbered rows.
+          THE PROBLEM
           ============================================================ */}
       <section className="border-b border-line-subtle bg-surface-base">
         <div className="max-w-6xl xl:max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 md:py-16 xl:py-20">
@@ -367,26 +379,30 @@ export default function About() {
       </section>
 
       {/* ============================================================
-          THE SOLUTION — asymmetric grid, plain framed image + checks.
-          The image + caption are now a real seller from the platform.
+          THE SOLUTION — image block now uses a real seller's cover/
+          avatar when one exists, else the StoreFallback tile.
           ============================================================ */}
       <section className="border-b border-line-subtle bg-white">
         <div className="max-w-6xl xl:max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 md:py-16 xl:py-20">
           <div className="grid md:grid-cols-[0.9fr_1.1fr] gap-8 md:gap-10 xl:gap-14 items-start">
             <div>
               <div className="overflow-hidden rounded-md border border-line-subtle aspect-[4/5]">
-                <img
-                  src={solutionImage}
-                  alt={
-                    solutionSeller?.shopName
-                      ? `${solutionSeller.shopName}, ${
-                          solutionSeller.location || "Ghana"
-                        }`
-                      : "A real seller on Emco"
-                  }
-                  className="w-full h-full object-cover object-center"
-                  loading="lazy"
-                />
+                {solutionImage ? (
+                  <img
+                    src={solutionImage}
+                    alt={
+                      solutionSeller?.shopName
+                        ? `${solutionSeller.shopName}, ${
+                            solutionSeller.location || "Ghana"
+                          }`
+                        : "A real seller on Emco"
+                    }
+                    className="w-full h-full object-cover object-center"
+                    loading="lazy"
+                  />
+                ) : (
+                  <StoreFallback name={solutionSeller?.shopName} />
+                )}
               </div>
               <p className="text-[10.5px] xl:text-[11px] text-ink-400 mt-3 leading-relaxed">
                 {solutionCaption}
@@ -437,8 +453,7 @@ export default function About() {
       </section>
 
       {/* ============================================================
-          VALUES — framed table. Four rows, each with a small icon,
-          a title, and a body. Not four cards.
+          VALUES
           ============================================================ */}
       <section className="border-b border-line-subtle bg-surface-base">
         <div className="max-w-6xl xl:max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 md:py-16 xl:py-20">
@@ -475,9 +490,8 @@ export default function About() {
       </section>
 
       {/* ============================================================
-          COMMUNITY — plain image grid with captions below, not
-          gradient-overlay cards. Counts and images now come from
-          real public stores; cities with zero real sellers show "—".
+          COMMUNITY — city tiles now use StoreFallback when a city
+          has no real seller image.
           ============================================================ */}
       <section className="border-b border-line-subtle bg-white">
         <div className="max-w-6xl xl:max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 md:py-16 xl:py-20">
@@ -504,12 +518,16 @@ export default function About() {
             {cities.map((c) => (
               <div key={c.city}>
                 <div className="overflow-hidden rounded-md border border-line-subtle aspect-square">
-                  <img
-                    src={c.img}
-                    alt={c.city}
-                    className="w-full h-full object-cover object-center"
-                    loading="lazy"
-                  />
+                  {c.img ? (
+                    <img
+                      src={c.img}
+                      alt={c.city}
+                      className="w-full h-full object-cover object-center"
+                      loading="lazy"
+                    />
+                  ) : (
+                    <StoreFallback name={c.city} size="small" />
+                  )}
                 </div>
                 <div className="mt-2.5 flex items-center gap-1.5">
                   <MapPin className="w-3 h-3 text-ink-400" />
@@ -527,8 +545,7 @@ export default function About() {
       </section>
 
       {/* ============================================================
-          FOUNDER LETTER — flat framed panel, no shadow, quote icon
-          at top-left, signature at bottom.
+          FOUNDER LETTER
           ============================================================ */}
       <section className="border-b border-line-subtle bg-surface-base">
         <div className="max-w-3xl xl:max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10 md:py-16 xl:py-20">
@@ -584,7 +601,7 @@ export default function About() {
       </section>
 
       {/* ============================================================
-          FINAL CTA — same dark card as Ambassador/Pricing.
+          FINAL CTA
           ============================================================ */}
       <section className="relative overflow-hidden bg-ink-900 text-white">
         <div className="absolute inset-0 opacity-15 pointer-events-none">

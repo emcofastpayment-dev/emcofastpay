@@ -107,8 +107,29 @@ function MarketplaceProductRoute() {
   return <MarketplaceProduct key={`${slug}:${productId}`} />;
 }
 
+/*
+  Routes where the floating chat bubble should NOT appear.
+
+  Only the admin console is excluded — admin already has a
+  dedicated /admin/chat page for answering visitor conversations,
+  so the public launcher would be redundant there.
+
+  Everywhere else (marketing pages, marketplace, buyer pages,
+  checkout, auth pages, seller console, ambassador dashboard)
+  the bubble shows.
+*/
+const HIDE_CHAT_PREFIXES = ["/admin"];
+
+function shouldShowChat(pathname) {
+  if (!pathname) return true;
+  return !HIDE_CHAT_PREFIXES.some(
+    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)
+  );
+}
+
 export default function App() {
   const [blockedNotice, setBlockedNotice] = useState(null);
+  const location = useLocation();
 
   useEffect(() => {
     ensureAdmin().catch(() => {});
@@ -146,6 +167,8 @@ export default function App() {
     window.addEventListener("sikashop:blocked", onBlocked);
     return () => window.removeEventListener("sikashop:blocked", onBlocked);
   }, []);
+
+  const showChat = shouldShowChat(location.pathname);
 
   return (
     <>
@@ -375,9 +398,9 @@ export default function App() {
           element={<ProtectedRoute role="admin"><AdminLayout><AdminOrders /></AdminLayout></ProtectedRoute>}
         />
         <Route
-  path="/admin/chat"
-  element={<ProtectedRoute role="admin"><AdminLayout><AdminChat /></AdminLayout></ProtectedRoute>}
-/>
+          path="/admin/chat"
+          element={<ProtectedRoute role="admin"><AdminLayout><AdminChat /></AdminLayout></ProtectedRoute>}
+        />
         <Route
           path="/admin/payouts"
           element={<ProtectedRoute role="admin"><AdminLayout><AdminPayouts /></AdminLayout></ProtectedRoute>}
@@ -406,8 +429,9 @@ export default function App() {
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
 
-      {/* Floating chat — mounted globally so it's available on every page. */}
-      <ChatLauncher />
+      {/* Floating chat — shown on every page except the admin console
+          (admin uses /admin/chat for real visitor conversations). */}
+      {showChat && <ChatLauncher />}
     </>
   );
 }
