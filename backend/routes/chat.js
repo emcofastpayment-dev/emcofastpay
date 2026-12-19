@@ -46,6 +46,71 @@ const upload = multer({
   },
 });
 
+/* ----------------------------------------------------------------
+   Absolute URL builder for attachments.
+
+   Chat files live on the Render backend. The frontend is on a
+   different origin (Cloudflare Pages — https://emcofastpay.online),
+   so a relative path like /uploads/chat/x.png would resolve against
+   the Pages origin and 404 (falling back to index.html). We must
+   hand the client a full URL pointing at Render.
+   ---------------------------------------------------------------- */
+function backendBaseUrl() {
+  const configured = process.env.BACKEND_URL;
+  if (configured && typeof configured === "string" && configured.trim()) {
+    return configured.trim().replace(/\/+$/, "");
+  }
+  const renderUrl = process.env.RENDER_EXTERNAL_URL;
+  if (renderUrl && typeof renderUrl === "string" && renderUrl.trim()) {
+    return renderUrl.trim().replace(/\/+$/, "");
+  }
+  return "https://emcofastpay.onrender.com";
+}
+
+/* ----------------------------------------------------------------
+   Attachment URL normaliser.
+
+   Old messages in the DB still carry relative URLs like
+   "/uploads/chat/oldfile.png" because they were saved before the
+   upload route started returning absolute URLs. This helper turns
+   any relative path into the full Render URL on the fly, so old
+   images and PDFs load correctly without a DB migration.
+
+   Rules:
+     - null attachment → null
+     - url already absolute (http:// or https://) → leave as-is
+     - url starts with "/uploads/" → prefix with backendBaseUrl()
+     - url is empty → leave as-is
+   ---------------------------------------------------------------- */
+function normaliseAttachment(attachment) {
+  if (!attachment || typeof attachment !== "object") return attachment || null;
+  const url = String(attachment.url || "");
+  if (!url) return attachment;
+  if (/^https?:\/\//i.test(url)) return attachment;
+  if (url.startsWith("/")) {
+    return { ...attachment, url: `${backendBaseUrl()}${url}` };
+  }
+  return attachment;
+}
+
+/* ----------------------------------------------------------------
+   Message shape returned to the client. Used by both the visitor
+   history and the admin message list so the two stay in sync.
+   ---------------------------------------------------------------- */
+function mapMessage(m) {
+  return {
+    _id: m._id,
+    senderType: m.senderType,
+    senderName: m.senderName,
+    text: m.text,
+    attachment: normaliseAttachment(m.attachment),
+    replyTo: m.replyTo,
+    replyToPreview: m.replyToPreview,
+    reactions: m.reactions || [],
+    createdAt: m.createdAt,
+  };
+}
+
 /* ================================================================
    PUBLIC — visitor starts or resumes a conversation
    ================================================================ */
@@ -93,17 +158,7 @@ router.post("/conversations", async (req, res) => {
 
     return res.json({
       conversation: convo.toObject(),
-      messages: messages.map((m) => ({
-        _id: m._id,
-        senderType: m.senderType,
-        senderName: m.senderName,
-        text: m.text,
-        attachment: m.attachment,
-        replyTo: m.replyTo,
-        replyToPreview: m.replyToPreview,
-        reactions: m.reactions || [],
-        createdAt: m.createdAt,
-      })),
+      messages: messages.map(mapMessage),
     });
   } catch (err) {
     console.error("[chat/create-conversation]", err.message);
@@ -113,13 +168,16 @@ router.post("/conversations", async (req, res) => {
 
 /* POST /api/chat/upload
    multipart/form-data: field "file"
-   Returns { url, name, type, size } */
+   Returns { url, name, type, size } — url is a FULL absolute URL
+   pointing at the backend (Render), so the browser loads the file
+   directly instead of resolving it against the Pages origin. */
 router.post("/upload", upload.single("file"), (req, res) => {
   if (!req.file) {
     return res.status(400).json({ message: "No file uploaded." });
   }
+  const base = backendBaseUrl();
   return res.json({
-    url: `/uploads/chat/${req.file.filename}`,
+    url: `${base}/uploads/chat/${req.file.filename}`,
     name: req.file.originalname || "file",
     type: req.file.mimetype || "",
     size: req.file.size || 0,
@@ -153,17 +211,7 @@ router.get("/admin/conversations/:id/messages", protect, adminOnly, async (req, 
       .limit(500)
       .lean();
     return res.json({
-      messages: rows.map((m) => ({
-        _id: m._id,
-        senderType: m.senderType,
-        senderName: m.senderName,
-        text: m.text,
-        attachment: m.attachment,
-        replyTo: m.replyTo,
-        replyToPreview: m.replyToPreview,
-        reactions: m.reactions || [],
-        createdAt: m.createdAt,
-      })),
+      messages: rows.map(mapMessage),
     });
   } catch (err) {
     console.error("[chat/admin/messages]", err.message);
