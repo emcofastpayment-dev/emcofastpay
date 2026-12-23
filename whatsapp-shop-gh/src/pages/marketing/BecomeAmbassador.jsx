@@ -2,19 +2,14 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import {
-  Sparkles,
   ArrowRight,
   CheckCircle2,
-  TrendingUp,
-  Users,
   Video,
-  ShieldCheck,
   Wallet,
   Smartphone,
   Crown,
   Quote,
   BadgeCheck,
-  Clock,
   Star,
   Pause,
   Play,
@@ -60,31 +55,31 @@ const SAMPLE_PLANS = EARNING_TABLE.map((r) => ({
 /* ================================================================
    Ambassador image rail.
 
-   These are the three 9:16 portraits dropped into /public as
-   Ambassador1.png, Ambassador2.png, Ambassador3.png.
+   Three 9:16 portraits in /public as Ambassador1.png,
+   Ambassador2.png, Ambassador3.png.
 
-   The captions are deliberately understated and editorial — they
-   read like a magazine photo caption, not an AI badge. Keep them
-   short and human.
+   All three ambassadors are based in Accra. Captions are kept
+   understated and editorial — they read like a magazine photo
+   caption, not an AI badge.
    ================================================================ */
 const AMBASSADOR_SLIDES = [
   {
     src: "/Ambassador1.png",
-    alt: "Emco ambassador portrait",
+    alt: "Emco ambassador portrait, Accra",
     caption: "Comfortable in a suit. Confident on camera.",
     meta: "Emco Ambassador · Accra",
   },
   {
     src: "/Ambassador2.png",
-    alt: "Emco ambassador portrait",
+    alt: "Emco ambassador portrait, Accra",
     caption: "Classic, understated, always on time.",
-    meta: "Emco Ambassador · Kumasi",
+    meta: "Emco Ambassador · Accra",
   },
   {
     src: "/Ambassador3.png",
-    alt: "Emco ambassador portrait",
+    alt: "Emco ambassador portrait, Accra",
     caption: "A face your followers already trust.",
-    meta: "Emco Ambassador · Takoradi",
+    meta: "Emco Ambassador · Accra",
   },
 ];
 
@@ -118,12 +113,12 @@ const STEPS = [
 /* ----------------------------------------------------------------
    AmbassadorCarousel
 
-   A quiet crossfade carousel. No glassmorphism, no floating glow
-   orbs, no animated gradients — the images are the hero. The only
-   motion is a 700ms crossfade and a thin progress line at the
-   bottom that fills over the slide duration. Pauses on hover,
-   respects prefers-reduced-motion, and is fully keyboard
-   accessible via the dot controls.
+   A quiet crossfade carousel, styled like a magazine plate:
+   - thin outer frame, no heavy scrim
+   - caption sits below the image on a hairline rule, not
+     overlaid on the portrait
+   - dots + play/pause live under the caption
+   - pauses on hover/focus, respects prefers-reduced-motion
    ---------------------------------------------------------------- */
 function AmbassadorCarousel() {
   const [index, setIndex] = useState(0);
@@ -156,22 +151,18 @@ function AmbassadorCarousel() {
   const prev = () => goTo(index - 1);
 
   return (
-    <div
-      className="relative"
+    <figure
+      className="relative w-full max-w-[340px] mx-auto group"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
       onFocus={() => setPaused(true)}
       onBlur={() => setPaused(false)}
       aria-roledescription="carousel"
-      aria-label="Emco ambassadors"
+      aria-label="Emco ambassadors in Accra"
     >
-      {/* 9:16 frame — the aspect ratio is enforced by padding-top
-          so the portrait never gets cropped by a fixed height. */}
-      <div className="relative w-full max-w-[340px] mx-auto">
-        <div
-          className="relative w-full overflow-hidden rounded-md border border-white/10 bg-ink-800"
-          style={{ aspectRatio: "9 / 16" }}
-        >
+      {/* 9:16 frame — the frame is a thin 1px border, no glow. */}
+      <div className="relative w-full overflow-hidden bg-ink-800 ring-1 ring-white/15">
+        <div style={{ aspectRatio: "9 / 16" }} className="relative w-full">
           {AMBASSADOR_SLIDES.map((slide, i) => (
             <img
               key={slide.src}
@@ -185,44 +176,15 @@ function AmbassadorCarousel() {
               }`}
             />
           ))}
-
-          {/* Very light bottom scrim so the caption stays readable
-              on any portrait. Kept subtle — no heavy gradient. */}
-          <div className="absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-black/55 to-transparent pointer-events-none" />
-
-          {/* Editorial caption */}
-          <div className="absolute inset-x-0 bottom-0 p-3 sm:p-4">
-            <p className="text-[10px] uppercase tracking-[0.14em] text-white/60 mb-1">
-              {AMBASSADOR_SLIDES[index].meta}
-            </p>
-            <p className="text-[12.5px] sm:text-[13px] text-white leading-snug max-w-[90%]">
-              {AMBASSADOR_SLIDES[index].caption}
-            </p>
-          </div>
-
-          {/* Thin progress line at the very bottom */}
-          <div className="absolute inset-x-0 bottom-0 h-[2px] bg-white/15">
-            <div
-              key={index}
-              className="h-full bg-white/70 origin-left"
-              style={{
-                animation: reducedMotion
-                  ? "none"
-                  : `ambassadorProgress ${SLIDE_MS}ms linear forwards`,
-                animationPlayState: paused ? "paused" : "running",
-              }}
-            />
-          </div>
         </div>
 
-        {/* Prev / Next — small, quiet, only visible on hover (desktop)
-            and always visible on touch. */}
-        <div className="absolute inset-y-0 left-0 right-0 flex items-center justify-between px-1.5 pointer-events-none">
+        {/* Prev / Next — quiet hairline buttons, visible on hover. */}
+        <div className="absolute inset-y-0 left-0 right-0 flex items-center justify-between px-2 pointer-events-none">
           <button
             type="button"
             onClick={prev}
             aria-label="Previous ambassador"
-            className="pointer-events-auto w-8 h-8 rounded-full bg-black/35 hover:bg-black/55 text-white/90 grid place-items-center backdrop-blur-sm transition opacity-0 group-hover:opacity-100 focus:opacity-100 sm:opacity-0 sm:group-hover:opacity-100"
+            className="pointer-events-auto w-8 h-8 rounded-full bg-black/45 hover:bg-black/70 text-white grid place-items-center transition opacity-0 group-hover:opacity-100 focus:opacity-100"
           >
             <ArrowRight className="w-3.5 h-3.5 rotate-180" />
           </button>
@@ -230,15 +192,39 @@ function AmbassadorCarousel() {
             type="button"
             onClick={next}
             aria-label="Next ambassador"
-            className="pointer-events-auto w-8 h-8 rounded-full bg-black/35 hover:bg-black/55 text-white/90 grid place-items-center backdrop-blur-sm transition opacity-0 group-hover:opacity-100 focus:opacity-100 sm:opacity-0 sm:group-hover:opacity-100"
+            className="pointer-events-auto w-8 h-8 rounded-full bg-black/45 hover:bg-black/70 text-white grid place-items-center transition opacity-0 group-hover:opacity-100 focus:opacity-100"
           >
             <ArrowRight className="w-3.5 h-3.5" />
           </button>
         </div>
+
+        {/* Thin progress line at the very bottom of the frame */}
+        <div className="absolute inset-x-0 bottom-0 h-[2px] bg-white/15">
+          <div
+            key={index}
+            className="h-full bg-white/75 origin-left"
+            style={{
+              animation: reducedMotion
+                ? "none"
+                : `ambassadorProgress ${SLIDE_MS}ms linear forwards`,
+              animationPlayState: paused ? "paused" : "running",
+            }}
+          />
+        </div>
       </div>
 
-      {/* Dot controls + play/pause — sits outside the frame so it
-          doesn't compete with the portrait. */}
+      {/* Caption block — sits BELOW the portrait on a hairline rule,
+          like a magazine plate caption. */}
+      <figcaption className="mt-3 border-t border-white/15 pt-2.5">
+        <p className="text-[10px] uppercase tracking-[0.18em] text-white/55">
+          {AMBASSADOR_SLIDES[index].meta}
+        </p>
+        <p className="mt-1 text-[12.5px] leading-snug text-white/90">
+          {AMBASSADOR_SLIDES[index].caption}
+        </p>
+      </figcaption>
+
+      {/* Dot controls + play/pause */}
       <div className="mt-3 flex items-center justify-center gap-2">
         {AMBASSADOR_SLIDES.map((slide, i) => (
           <button
@@ -249,8 +235,8 @@ function AmbassadorCarousel() {
             aria-current={i === index}
             className={`h-1 rounded-full transition-all ${
               i === index
-                ? "w-5 bg-white/80"
-                : "w-1.5 bg-white/30 hover:bg-white/50"
+                ? "w-5 bg-white/85"
+                : "w-1.5 bg-white/30 hover:bg-white/55"
             }`}
           />
         ))}
@@ -260,7 +246,7 @@ function AmbassadorCarousel() {
             type="button"
             onClick={() => setPaused((p) => !p)}
             aria-label={paused ? "Resume slideshow" : "Pause slideshow"}
-            className="ml-1.5 w-5 h-5 grid place-items-center text-white/45 hover:text-white/80 transition"
+            className="ml-1.5 w-5 h-5 grid place-items-center text-white/50 hover:text-white transition"
           >
             {paused ? (
               <Play className="w-2.5 h-2.5" />
@@ -271,18 +257,13 @@ function AmbassadorCarousel() {
         )}
       </div>
 
-      {/* Local keyframes for the progress bar. Scoped by name so it
-          doesn't leak into other pages. */}
       <style>{`
         @keyframes ambassadorProgress {
           from { transform: scaleX(0); }
           to   { transform: scaleX(1); }
         }
-        @media (prefers-reduced-motion: reduce) {
-          .ambassador-progress { animation: none !important; }
-        }
       `}</style>
-    </div>
+    </figure>
   );
 }
 
@@ -301,26 +282,19 @@ export default function BecomeAmbassador() {
     <div className="bg-surface-base">
       {/* ============================================================
           HERO
-          Split layout: copy on the left, ambassador portrait rail on
-          the right. On mobile the rail stacks below the CTA so the
-          headline still leads. The dark surface signals "premium",
-          and the portrait rail gives the page a human face.
+          Split layout: copy on the left, portrait plate on the
+          right. No glow orbs — the surface is a flat ink-900 with a
+          single hairline at the bottom. Classic and editorial.
           ============================================================ */}
-      <section className="relative overflow-hidden bg-ink-900 text-white">
-        <div className="absolute inset-0 opacity-20 pointer-events-none">
-          <div className="absolute -top-40 -left-32 w-[440px] h-[440px] rounded-full bg-emerald-500 blur-[130px]" />
-          <div className="absolute bottom-0 right-0 w-[440px] h-[440px] rounded-full bg-amber-500 blur-[130px]" />
-        </div>
-
+      <section className="relative bg-ink-900 text-white border-b border-white/10">
         <div className="relative max-w-6xl xl:max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 md:py-16 xl:py-20">
-          <div className="grid lg:grid-cols-[1.15fr_0.85fr] gap-10 xl:gap-14 items-center">
+          <div className="grid lg:grid-cols-[1.15fr_0.85fr] gap-10 xl:gap-14 items-start">
             {/* Copy column */}
             <div>
-              <div className="inline-flex items-center gap-1.5 h-6 px-2.5 rounded-full bg-white/10 text-[10.5px] font-medium mb-4">
-                <Sparkles className="w-3 h-3 text-amber-300" />
+              <p className="text-[10.5px] uppercase tracking-[0.18em] text-amber-300/90 mb-4">
                 Emco Ambassador Program · 50% plan revenue share
-              </div>
-              <h1 className="text-3xl sm:text-4xl md:text-5xl xl:text-[52px] font-display font-semibold tracking-[-0.02em] leading-[1.04] mb-4 max-w-2xl">
+              </p>
+              <h1 className="font-display font-semibold tracking-[-0.02em] leading-[1.05] text-3xl sm:text-4xl md:text-5xl xl:text-[52px] mb-4 max-w-2xl">
                 Turn your audience into{" "}
                 <span className="italic text-amber-300">real income.</span>
               </h1>
@@ -346,33 +320,29 @@ export default function BecomeAmbassador() {
                 </Link>
               </div>
 
-              {/* Compact proof-row instead of four rounded pill boxes */}
-              <div className="mt-7 flex flex-wrap items-center gap-x-5 gap-y-2 text-[11px] xl:text-xs text-white/70">
+              {/* Proof row — hairline separators instead of pills. */}
+              <div className="mt-8 border-t border-white/10 pt-4 flex flex-wrap items-center gap-x-6 gap-y-1 text-[11px] xl:text-xs text-white/65">
                 {[
                   "50% of every plan",
                   "24-hour MoMo payout",
                   "Admin-approved codes",
                   "90-day attribution window",
-                ].map((label, i) => (
-                  <span key={label} className="inline-flex items-center gap-2">
-                    {i > 0 && (
-                      <span className="w-1 h-1 rounded-full bg-white/25 -ml-2 mr-1" />
-                    )}
-                    <span>{label}</span>
+                ].map((label) => (
+                  <span key={label} className="inline-flex items-center">
+                    {label}
                   </span>
                 ))}
               </div>
             </div>
 
-            {/* Portrait rail — only shown at sm+ so mobile keeps the
-                headline + CTA above the fold. */}
-            <div className="hidden sm:block group">
+            {/* Portrait plate — sm+ */}
+            <div className="hidden sm:block">
               <AmbassadorCarousel />
             </div>
           </div>
 
-          {/* Mobile-only portrait rail, below the fold */}
-          <div className="sm:hidden mt-10 group">
+          {/* Mobile-only portrait plate, below the fold */}
+          <div className="sm:hidden mt-10">
             <AmbassadorCarousel />
           </div>
         </div>
@@ -380,9 +350,6 @@ export default function BecomeAmbassador() {
 
       {/* ============================================================
           EARNINGS TABLE
-          Left-aligned heading. The table sits inside a simple framed
-          panel, not a rounded-card float. Real numbers from
-          PRICING_PLANS.
           ============================================================ */}
       <section className="border-b border-line-subtle bg-white">
         <div className="max-w-6xl xl:max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 md:py-16 xl:py-20">
@@ -450,9 +417,6 @@ export default function BecomeAmbassador() {
 
       {/* ============================================================
           HOW IT WORKS
-          Numbered squares connected by a line on lg+. That line is
-          the "human" detail — it shows sequence without labelling
-          every step.
           ============================================================ */}
       <section className="border-b border-line-subtle bg-surface-base">
         <div className="max-w-6xl xl:max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 md:py-16 xl:py-20">
@@ -466,7 +430,6 @@ export default function BecomeAmbassador() {
           </div>
 
           <div className="relative">
-            {/* Connector line — only visible on lg+ */}
             <div className="hidden lg:block absolute top-6 left-6 right-6 h-px bg-line-subtle" />
 
             <div className="relative grid sm:grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
@@ -493,8 +456,6 @@ export default function BecomeAmbassador() {
 
       {/* ============================================================
           WHY EMCO + live sample
-          Asymmetric grid [1.1fr_0.9fr] — the copy column is wider
-          than the calculator. Breaks template symmetry.
           ============================================================ */}
       <section className="border-b border-line-subtle bg-white">
         <div className="max-w-6xl xl:max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 md:py-16 xl:py-20">
@@ -531,9 +492,6 @@ export default function BecomeAmbassador() {
             </div>
 
             <div className="rounded-md border border-line-subtle bg-surface-base p-3 sm:p-4">
-              {/* Live sample calculator — same idea as the Home page,
-                  but rendered like a receipt here so the two pages
-                  feel like different surfaces rather than clones. */}
               <div className="rounded-sm bg-white border border-line-subtle p-3.5">
                 <div className="flex items-center justify-between mb-2">
                   <div className="flex items-center gap-1.5">
@@ -641,8 +599,6 @@ export default function BecomeAmbassador() {
 
       {/* ============================================================
           FAQ
-          Flat separators, not floating cards. Same pattern as
-          Stripe, Linear, and Notion docs sites.
           ============================================================ */}
       <section className="border-b border-line-subtle bg-surface-base">
         <div className="max-w-3xl xl:max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10 md:py-16 xl:py-20">
@@ -700,17 +656,11 @@ export default function BecomeAmbassador() {
 
       {/* ============================================================
           FINAL CTA
-          This is the only centred section on the page. It's a full
-          stop at the end of the sentence.
           ============================================================ */}
-      <section className="relative overflow-hidden bg-ink-900 text-white">
-        <div className="absolute inset-0 opacity-15 pointer-events-none">
-          <div className="absolute top-0 left-1/3 w-72 sm:w-96 h-72 sm:h-96 bg-brand-500 rounded-full blur-[110px]" />
-          <div className="absolute bottom-0 right-1/3 w-72 sm:w-96 h-72 sm:h-96 bg-amber-500 rounded-full blur-[110px]" />
-        </div>
+      <section className="relative bg-ink-900 text-white border-t border-white/10">
         <div className="relative max-w-2xl mx-auto px-4 sm:px-6 lg:px-8 py-12 md:py-16 xl:py-20 text-center">
           <Quote className="w-7 h-7 sm:w-8 sm:h-8 text-white/25 mx-auto mb-4" />
-          <h2 className="text-2xl sm:text-3xl md:text-4xl font-display font-semibold tracking-tight mb-2.5 leading-[1.06]">
+          <h2 className="font-display font-semibold tracking-tight text-2xl sm:text-3xl md:text-4xl mb-2.5 leading-[1.06]">
             Your followers are already selling.
           </h2>
           <p className="text-[13px] sm:text-sm xl:text-[15px] text-white/70 mb-5 max-w-md mx-auto leading-relaxed">
