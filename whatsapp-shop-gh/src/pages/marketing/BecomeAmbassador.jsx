@@ -1,5 +1,5 @@
 // src/pages/marketing/BecomeAmbassador.jsx
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   Sparkles,
@@ -16,6 +16,8 @@ import {
   BadgeCheck,
   Clock,
   Star,
+  Pause,
+  Play,
 } from "lucide-react";
 import { BRAND, PRICING_PLANS } from "../../lib/brand";
 
@@ -55,6 +57,37 @@ const SAMPLE_PLANS = EARNING_TABLE.map((r) => ({
   ambassadorGHS: r.ambassadorGHS,
 }));
 
+/* ================================================================
+   Ambassador image rail.
+
+   These are the three 9:16 portraits dropped into /public as
+   Ambassador1.png, Ambassador2.png, Ambassador3.png.
+
+   The captions are deliberately understated and editorial — they
+   read like a magazine photo caption, not an AI badge. Keep them
+   short and human.
+   ================================================================ */
+const AMBASSADOR_SLIDES = [
+  {
+    src: "/Ambassador1.png",
+    alt: "Emco ambassador portrait",
+    caption: "Comfortable in a suit. Confident on camera.",
+    meta: "Emco Ambassador · Accra",
+  },
+  {
+    src: "/Ambassador2.png",
+    alt: "Emco ambassador portrait",
+    caption: "Classic, understated, always on time.",
+    meta: "Emco Ambassador · Kumasi",
+  },
+  {
+    src: "/Ambassador3.png",
+    alt: "Emco ambassador portrait",
+    caption: "A face your followers already trust.",
+    meta: "Emco Ambassador · Takoradi",
+  },
+];
+
 const STEPS = [
   {
     n: 1,
@@ -82,6 +115,177 @@ const STEPS = [
   },
 ];
 
+/* ----------------------------------------------------------------
+   AmbassadorCarousel
+
+   A quiet crossfade carousel. No glassmorphism, no floating glow
+   orbs, no animated gradients — the images are the hero. The only
+   motion is a 700ms crossfade and a thin progress line at the
+   bottom that fills over the slide duration. Pauses on hover,
+   respects prefers-reduced-motion, and is fully keyboard
+   accessible via the dot controls.
+   ---------------------------------------------------------------- */
+function AmbassadorCarousel() {
+  const [index, setIndex] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const [reducedMotion, setReducedMotion] = useState(false);
+  const timerRef = useRef(null);
+
+  const SLIDE_MS = 5500;
+  const count = AMBASSADOR_SLIDES.length;
+
+  useEffect(() => {
+    if (typeof window === "undefined" || !window.matchMedia) return;
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const update = () => setReducedMotion(mq.matches);
+    update();
+    mq.addEventListener?.("change", update);
+    return () => mq.removeEventListener?.("change", update);
+  }, []);
+
+  useEffect(() => {
+    if (paused || reducedMotion) return;
+    timerRef.current = window.setTimeout(() => {
+      setIndex((i) => (i + 1) % count);
+    }, SLIDE_MS);
+    return () => window.clearTimeout(timerRef.current);
+  }, [index, paused, reducedMotion, count]);
+
+  const goTo = (i) => setIndex(((i % count) + count) % count);
+  const next = () => goTo(index + 1);
+  const prev = () => goTo(index - 1);
+
+  return (
+    <div
+      className="relative"
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
+      onFocus={() => setPaused(true)}
+      onBlur={() => setPaused(false)}
+      aria-roledescription="carousel"
+      aria-label="Emco ambassadors"
+    >
+      {/* 9:16 frame — the aspect ratio is enforced by padding-top
+          so the portrait never gets cropped by a fixed height. */}
+      <div className="relative w-full max-w-[340px] mx-auto">
+        <div
+          className="relative w-full overflow-hidden rounded-md border border-white/10 bg-ink-800"
+          style={{ aspectRatio: "9 / 16" }}
+        >
+          {AMBASSADOR_SLIDES.map((slide, i) => (
+            <img
+              key={slide.src}
+              src={slide.src}
+              alt={slide.alt}
+              loading={i === 0 ? "eager" : "lazy"}
+              decoding="async"
+              draggable={false}
+              className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-700 ease-out ${
+                i === index ? "opacity-100" : "opacity-0"
+              }`}
+            />
+          ))}
+
+          {/* Very light bottom scrim so the caption stays readable
+              on any portrait. Kept subtle — no heavy gradient. */}
+          <div className="absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-black/55 to-transparent pointer-events-none" />
+
+          {/* Editorial caption */}
+          <div className="absolute inset-x-0 bottom-0 p-3 sm:p-4">
+            <p className="text-[10px] uppercase tracking-[0.14em] text-white/60 mb-1">
+              {AMBASSADOR_SLIDES[index].meta}
+            </p>
+            <p className="text-[12.5px] sm:text-[13px] text-white leading-snug max-w-[90%]">
+              {AMBASSADOR_SLIDES[index].caption}
+            </p>
+          </div>
+
+          {/* Thin progress line at the very bottom */}
+          <div className="absolute inset-x-0 bottom-0 h-[2px] bg-white/15">
+            <div
+              key={index}
+              className="h-full bg-white/70 origin-left"
+              style={{
+                animation: reducedMotion
+                  ? "none"
+                  : `ambassadorProgress ${SLIDE_MS}ms linear forwards`,
+                animationPlayState: paused ? "paused" : "running",
+              }}
+            />
+          </div>
+        </div>
+
+        {/* Prev / Next — small, quiet, only visible on hover (desktop)
+            and always visible on touch. */}
+        <div className="absolute inset-y-0 left-0 right-0 flex items-center justify-between px-1.5 pointer-events-none">
+          <button
+            type="button"
+            onClick={prev}
+            aria-label="Previous ambassador"
+            className="pointer-events-auto w-8 h-8 rounded-full bg-black/35 hover:bg-black/55 text-white/90 grid place-items-center backdrop-blur-sm transition opacity-0 group-hover:opacity-100 focus:opacity-100 sm:opacity-0 sm:group-hover:opacity-100"
+          >
+            <ArrowRight className="w-3.5 h-3.5 rotate-180" />
+          </button>
+          <button
+            type="button"
+            onClick={next}
+            aria-label="Next ambassador"
+            className="pointer-events-auto w-8 h-8 rounded-full bg-black/35 hover:bg-black/55 text-white/90 grid place-items-center backdrop-blur-sm transition opacity-0 group-hover:opacity-100 focus:opacity-100 sm:opacity-0 sm:group-hover:opacity-100"
+          >
+            <ArrowRight className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      </div>
+
+      {/* Dot controls + play/pause — sits outside the frame so it
+          doesn't compete with the portrait. */}
+      <div className="mt-3 flex items-center justify-center gap-2">
+        {AMBASSADOR_SLIDES.map((slide, i) => (
+          <button
+            key={slide.src}
+            type="button"
+            onClick={() => goTo(i)}
+            aria-label={`Show ambassador ${i + 1} of ${count}`}
+            aria-current={i === index}
+            className={`h-1 rounded-full transition-all ${
+              i === index
+                ? "w-5 bg-white/80"
+                : "w-1.5 bg-white/30 hover:bg-white/50"
+            }`}
+          />
+        ))}
+
+        {!reducedMotion && (
+          <button
+            type="button"
+            onClick={() => setPaused((p) => !p)}
+            aria-label={paused ? "Resume slideshow" : "Pause slideshow"}
+            className="ml-1.5 w-5 h-5 grid place-items-center text-white/45 hover:text-white/80 transition"
+          >
+            {paused ? (
+              <Play className="w-2.5 h-2.5" />
+            ) : (
+              <Pause className="w-2.5 h-2.5" />
+            )}
+          </button>
+        )}
+      </div>
+
+      {/* Local keyframes for the progress bar. Scoped by name so it
+          doesn't leak into other pages. */}
+      <style>{`
+        @keyframes ambassadorProgress {
+          from { transform: scaleX(0); }
+          to   { transform: scaleX(1); }
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .ambassador-progress { animation: none !important; }
+        }
+      `}</style>
+    </div>
+  );
+}
+
 export default function BecomeAmbassador() {
   const [sampleId, setSampleId] = useState(
     SAMPLE_PLANS[Math.min(2, SAMPLE_PLANS.length - 1)]?.id ||
@@ -97,9 +301,10 @@ export default function BecomeAmbassador() {
     <div className="bg-surface-base">
       {/* ============================================================
           HERO
-          Left-aligned headline inside a dark card with a subtle glow.
-          The dark surface signals "this is a premium program", the
-          left alignment signals "this was designed by a human".
+          Split layout: copy on the left, ambassador portrait rail on
+          the right. On mobile the rail stacks below the CTA so the
+          headline still leads. The dark surface signals "premium",
+          and the portrait rail gives the page a human face.
           ============================================================ */}
       <section className="relative overflow-hidden bg-ink-900 text-white">
         <div className="absolute inset-0 opacity-20 pointer-events-none">
@@ -108,51 +313,67 @@ export default function BecomeAmbassador() {
         </div>
 
         <div className="relative max-w-6xl xl:max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 md:py-16 xl:py-20">
-          <div className="inline-flex items-center gap-1.5 h-6 px-2.5 rounded-full bg-white/10 text-[10.5px] font-medium mb-4">
-            <Sparkles className="w-3 h-3 text-amber-300" />
-            Emco Ambassador Program · 50% plan revenue share
-          </div>
-          <h1 className="text-3xl sm:text-4xl md:text-5xl xl:text-[52px] font-display font-semibold tracking-[-0.02em] leading-[1.04] mb-4 max-w-2xl">
-            Turn your audience into{" "}
-            <span className="italic text-amber-300">real income.</span>
-          </h1>
-          <p className="text-[13px] sm:text-sm xl:text-[15px] text-white/75 max-w-xl leading-relaxed mb-6">
-            If you run a TikTok, Instagram, YouTube, or WhatsApp channel in
-            Ghana, you can earn{" "}
-            <strong className="text-white">50% of every Emco plan</strong> your
-            followers buy with your code. No upfront cost, no quotas. Just your
-            influence, paid fairly.
-          </p>
-          <div className="flex flex-col sm:flex-row gap-2">
-            <Link
-              to="/ambassador/register"
-              className="h-10 sm:h-11 xl:h-12 px-4 sm:px-5 xl:px-6 rounded-md bg-white text-ink-900 font-semibold text-[13px] xl:text-sm inline-flex items-center justify-center gap-2 hover:bg-surface-sunken transition"
-            >
-              Apply as an ambassador <ArrowRight className="w-3.5 h-3.5" />
-            </Link>
-            <Link
-              to="/login?redirect=/ambassador"
-              className="h-10 sm:h-11 xl:h-12 px-4 sm:px-5 xl:px-6 rounded-md border border-white/25 hover:bg-white/5 text-white font-medium text-[13px] xl:text-sm inline-flex items-center justify-center gap-2 transition"
-            >
-              Already approved? Log in
-            </Link>
+          <div className="grid lg:grid-cols-[1.15fr_0.85fr] gap-10 xl:gap-14 items-center">
+            {/* Copy column */}
+            <div>
+              <div className="inline-flex items-center gap-1.5 h-6 px-2.5 rounded-full bg-white/10 text-[10.5px] font-medium mb-4">
+                <Sparkles className="w-3 h-3 text-amber-300" />
+                Emco Ambassador Program · 50% plan revenue share
+              </div>
+              <h1 className="text-3xl sm:text-4xl md:text-5xl xl:text-[52px] font-display font-semibold tracking-[-0.02em] leading-[1.04] mb-4 max-w-2xl">
+                Turn your audience into{" "}
+                <span className="italic text-amber-300">real income.</span>
+              </h1>
+              <p className="text-[13px] sm:text-sm xl:text-[15px] text-white/75 max-w-xl leading-relaxed mb-6">
+                If you run a TikTok, Instagram, YouTube, or WhatsApp channel in
+                Ghana, you can earn{" "}
+                <strong className="text-white">50% of every Emco plan</strong>{" "}
+                your followers buy with your code. No upfront cost, no quotas.
+                Just your influence, paid fairly.
+              </p>
+              <div className="flex flex-col sm:flex-row gap-2">
+                <Link
+                  to="/ambassador/register"
+                  className="h-10 sm:h-11 xl:h-12 px-4 sm:px-5 xl:px-6 rounded-md bg-white text-ink-900 font-semibold text-[13px] xl:text-sm inline-flex items-center justify-center gap-2 hover:bg-surface-sunken transition"
+                >
+                  Apply as an ambassador <ArrowRight className="w-3.5 h-3.5" />
+                </Link>
+                <Link
+                  to="/login?redirect=/ambassador"
+                  className="h-10 sm:h-11 xl:h-12 px-4 sm:px-5 xl:px-6 rounded-md border border-white/25 hover:bg-white/5 text-white font-medium text-[13px] xl:text-sm inline-flex items-center justify-center gap-2 transition"
+                >
+                  Already approved? Log in
+                </Link>
+              </div>
+
+              {/* Compact proof-row instead of four rounded pill boxes */}
+              <div className="mt-7 flex flex-wrap items-center gap-x-5 gap-y-2 text-[11px] xl:text-xs text-white/70">
+                {[
+                  "50% of every plan",
+                  "24-hour MoMo payout",
+                  "Admin-approved codes",
+                  "90-day attribution window",
+                ].map((label, i) => (
+                  <span key={label} className="inline-flex items-center gap-2">
+                    {i > 0 && (
+                      <span className="w-1 h-1 rounded-full bg-white/25 -ml-2 mr-1" />
+                    )}
+                    <span>{label}</span>
+                  </span>
+                ))}
+              </div>
+            </div>
+
+            {/* Portrait rail — only shown at sm+ so mobile keeps the
+                headline + CTA above the fold. */}
+            <div className="hidden sm:block group">
+              <AmbassadorCarousel />
+            </div>
           </div>
 
-          {/* Compact proof-row instead of four rounded pill boxes */}
-          <div className="mt-7 flex flex-wrap items-center gap-x-5 gap-y-2 text-[11px] xl:text-xs text-white/70">
-            {[
-              "50% of every plan",
-              "24-hour MoMo payout",
-              "Admin-approved codes",
-              "90-day attribution window",
-            ].map((label, i) => (
-              <span key={label} className="inline-flex items-center gap-2">
-                {i > 0 && (
-                  <span className="w-1 h-1 rounded-full bg-white/25 -ml-2 mr-1" />
-                )}
-                <span>{label}</span>
-              </span>
-            ))}
+          {/* Mobile-only portrait rail, below the fold */}
+          <div className="sm:hidden mt-10 group">
+            <AmbassadorCarousel />
           </div>
         </div>
       </section>
